@@ -1,0 +1,3925 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STARE ŚMIECI // ARCHIWUM X-09 — MULTIPLAYER + OFFLINE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#0a0a0c',
+            surface: '#111117',
+            cardbg: '#161620',
+            acid: '#00ff88',
+            cyber: '#05d9e8',
+            violetneon: '#b565ff',
+            amberretro: '#f9c80e',
+            crimson: '#ff2a6d',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0a0c;
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    .retro-grid {
+      background-image:
+        linear-gradient(to right, rgba(5, 217, 232, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 42, 109, 0.03) 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+
+    .scanlines {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.34) 50%
+      );
+      background-size: 100% 4px;
+    }
+
+    @keyframes cardFlip3D {
+      0% {
+        opacity: 0;
+        transform: perspective(900px) rotateY(-22deg) translateY(18px) scale(0.96);
+      }
+      65% {
+        opacity: 1;
+        transform: perspective(900px) rotateY(4deg) translateY(0) scale(1.01);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(900px) rotateY(0deg) translateY(0) scale(1);
+      }
+    }
+
+    .animate-card-3d {
+      animation: cardFlip3D 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes burnCardAnim {
+      0% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+        filter: brightness(1) sepia(0);
+      }
+      45% {
+        filter: brightness(1.9) sepia(1) hue-rotate(-25deg) saturate(4);
+        transform: scale(1.04) rotate(-1.5deg);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.82) translateY(-36px) rotate(5deg);
+        filter: brightness(0.15) blur(7px);
+      }
+    }
+
+    .animate-burn {
+      animation: burnCardAnim 0.65s ease-in forwards;
+    }
+
+    @keyframes pulseAcid {
+      0%, 100% { box-shadow: 0 0 18px rgba(0, 255, 136, 0.16); }
+      50% { box-shadow: 0 0 32px rgba(0, 255, 136, 0.38); }
+    }
+
+    .glow-acid {
+      animation: pulseAcid 2.8s infinite ease-in-out;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="retro-grid relative selection:bg-acid selection:text-void">
+
+  <!-- Subtelna nakładka CRT scanlines -->
+  <div class="pointer-events-none fixed inset-0 scanlines opacity-30 z-50"></div>
+
+  <!-- Toast powiadomień (zamiast alert/confirm) -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4 w-[92%] max-w-sm">
+    <div class="bg-surface/95 border border-acid/70 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs sm:text-sm font-medium backdrop-blur-md">
+      <span class="w-2.5 h-2.5 rounded-full bg-acid shrink-0 animate-ping"></span>
+      <span id="toast-text">Komunikat systemowy</span>
+    </div>
+  </div>
+
+  <!-- Główny kontener mobilny -->
+  <main class="max-w-md mx-auto min-h-[100dvh] flex flex-col justify-between p-3.5 sm:p-5 relative z-10">
+
+    <!-- ==================== PASEK GLOBALNY ==================== -->
+    <nav class="flex items-center justify-between gap-1.5 pb-2">
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          onclick="openRulesModal()"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amberretro/15 hover:bg-amberretro/25 border border-amberretro/50 text-amberretro font-mono text-[11px] font-extrabold transition-all active:scale-95">
+          <span>? Zasady</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openCustomCardsModal()"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-violetneon/15 hover:bg-violetneon/25 border border-violetneon/40 text-violetneon font-mono text-[11px] font-bold transition-all active:scale-95">
+          <span>+ Karty</span>
+          <span id="custom-cards-counter" class="bg-violetneon text-void px-1.5 py-0.2 rounded-md text-[10px] font-extrabold">0</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          id="btn-resume-save"
+          onclick="resumeSavedGame()"
+          class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-acid/15 hover:bg-acid/25 border border-acid/50 text-acid font-mono text-[10px] font-extrabold transition-all active:scale-95">
+          <span>▶ Wznów</span>
+        </button>
+
+        <button
+          type="button"
+          id="sound-toggle-btn"
+          onclick="toggleSound()"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 font-mono text-[11px] font-bold transition-all active:scale-95">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">ON</span>
+        </button>
+      </div>
+    </nav>
+
+
+    <!-- ==================== EKRAN 1: KONFIGURACJA (OFFLINE + MULTIPLAYER) ==================== -->
+    <section id="screen-setup" class="flex flex-col gap-3 my-auto py-1">
+      <header class="text-center space-y-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono tracking-widest text-acid uppercase">
+          <span class="w-2 h-2 rounded-full bg-acid animate-pulse"></span>
+          ARCHIWUM X-09 // ONLINE & OFFLINE
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white uppercase">
+          STARE <span class="text-acid">ŚMIECI</span>
+        </h1>
+        <p class="text-xs text-gray-400 max-w-xs mx-auto leading-relaxed">
+          Graj na jednym telefonie albo połącz ekipę na żywo przez kod pokoju.
+        </p>
+      </header>
+
+      <!-- Przełącznik: Jeden Telefon (Offline) vs Multiplayer Online -->
+      <div class="bg-surface/95 border border-white/10 rounded-3xl p-2 grid grid-cols-2 gap-1.5 shadow-xl">
+        <button
+          type="button"
+          id="netmode-offline-btn"
+          onclick="switchNetworkMode('offline')"
+          class="py-2 px-3 rounded-2xl font-mono text-xs font-black bg-acid text-void transition-all active:scale-95">
+          📱 1 TELEFON (OFFLINE)
+        </button>
+        <button
+          type="button"
+          id="netmode-online-btn"
+          onclick="switchNetworkMode('online')"
+          class="py-2 px-3 rounded-2xl font-mono text-xs font-bold bg-void text-gray-300 hover:text-white border border-white/10 transition-all active:scale-95">
+          🌐 MULTIPLAYER ONLINE
+        </button>
+      </div>
+
+      <!-- Panel Multiplayer Online -->
+      <div id="online-lobby-panel" class="hidden bg-surface/95 border border-cyber/40 rounded-3xl p-3.5 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="fb-status-dot" class="w-2.5 h-2.5 rounded-full bg-acid"></span>
+            <span id="fb-status-text" class="text-[11px] font-mono font-bold text-cyber">Firebase połączony</span>
+          </div>
+          <button
+            type="button"
+            onclick="openFirebaseConfigModal()"
+            class="text-[10px] font-mono px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-gray-300">
+            ⚙ Klucze FB
+          </button>
+        </div>
+
+        <div>
+          <label for="online-nick-input" class="block text-[10px] font-mono uppercase tracking-wider text-gray-400 mb-1">
+            Twój nick w pokoju
+          </label>
+          <input
+            type="text"
+            id="online-nick-input"
+            maxlength="16"
+            placeholder="Np. Kuba / Zuzia..."
+            class="w-full bg-void border border-white/15 focus:border-cyber rounded-2xl px-3.5 py-2 text-sm text-white placeholder-gray-500 outline-none"
+          />
+        </div>
+
+        <div id="room-join-create-box" class="space-y-2">
+          <button
+            type="button"
+            onclick="createMultiplayerRoom()"
+            class="w-full py-2.5 px-4 rounded-2xl bg-cyber text-void font-black text-xs uppercase tracking-wide active:scale-[0.98] transition-all">
+            + Stwórz nowy pokój (4 znaki)
+          </button>
+
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="room-code-input"
+              maxlength="8"
+              placeholder="KOD (np. A7K9)"
+              oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+              class="flex-1 bg-void border border-white/15 focus:border-acid rounded-2xl px-3.5 py-2 font-mono text-sm font-extrabold uppercase tracking-widest text-white placeholder-gray-500 outline-none"
+            />
+            <button
+              type="button"
+              onclick="joinMultiplayerRoom()"
+              class="px-4 py-2 rounded-2xl bg-acid/20 hover:bg-acid/30 border border-acid/50 text-acid font-black text-xs uppercase active:scale-95 transition-all">
+              Dołącz
+            </button>
+          </div>
+        </div>
+
+        <!-- Aktywny pokój online -->
+        <div id="active-room-box" class="hidden bg-void/90 border border-acid/40 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono text-gray-400 uppercase block">Kod pokoju:</span>
+              <span id="active-room-code-display" class="text-2xl font-black font-mono tracking-widest text-acid">----</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="copyRoomInviteLink()"
+                class="px-3 py-2 rounded-xl bg-cyber/20 border border-cyber/50 text-cyber font-mono text-[11px] font-bold active:scale-95">
+                🔗 Kopiuj link
+              </button>
+              <button
+                type="button"
+                onclick="leaveMultiplayerRoom()"
+                class="px-2.5 py-2 rounded-xl bg-crimson/15 border border-crimson/40 text-crimson font-mono text-[11px] font-bold active:scale-95">
+                Wyjdź
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <span class="text-[10px] font-mono text-gray-400 uppercase block">Gracze w pokoju:</span>
+            <div id="online-room-players-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 01 // Uczestnicy (widoczne w trybie Offline) -->
+      <div id="offline-players-panel" class="bg-surface/90 border border-white/10 rounded-3xl p-3.5 space-y-2.5 shadow-xl backdrop-blur-sm">
+        <div class="flex items-center justify-between">
+          <label for="player-input" class="text-xs font-mono uppercase tracking-wider text-gray-400">
+            01 // Uczestnicy (Min. 2)
+          </label>
+          <span id="player-count-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-white/10 text-acid font-bold">
+            0 graczy
+          </span>
+        </div>
+
+        <form id="add-player-form" class="flex gap-2">
+          <input
+            type="text"
+            id="player-input"
+            maxlength="16"
+            placeholder="Imię lub ksywa..."
+            autocomplete="off"
+            class="flex-1 bg-void border border-white/15 focus:border-acid rounded-2xl px-4 py-2 text-sm text-white placeholder-gray-500 outline-none transition-colors"
+          />
+          <button
+            type="submit"
+            class="bg-acid hover:bg-acid/90 active:scale-95 text-void font-extrabold px-4 py-2 rounded-2xl text-sm transition-all shrink-0">
+            + Dodaj
+          </button>
+        </form>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-mono text-gray-500 mr-1">Szybko:</span>
+          <button type="button" onclick="addPresetGroup()" class="text-[11px] font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 px-2.5 py-1 rounded-xl transition-colors">
+            + Ekipa (4 os.)
+          </button>
+          <button type="button" onclick="clearAllPlayers()" class="text-[11px] font-mono bg-white/5 hover:bg-crimson/15 border border-white/10 hover:border-crimson/40 text-gray-400 hover:text-crimson px-2.5 py-1 rounded-xl transition-colors">
+            Wyczyść
+          </button>
+        </div>
+
+        <div id="players-list" class="flex flex-wrap gap-2 min-h-[28px]"></div>
+      </div>
+
+      <!-- 02 // Poziom Wykopalisk -->
+      <div class="bg-surface/90 border border-white/10 rounded-3xl p-3.5 space-y-2 shadow-xl backdrop-blur-sm">
+        <span class="block text-xs font-mono uppercase tracking-wider text-gray-400">
+          02 // Poziom Wykopalisk
+        </span>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            id="mode-chill"
+            onclick="selectMode('chill')"
+            class="mode-btn text-left p-2.5 rounded-2xl border-2 border-cyber bg-cyber/10 transition-all active:scale-[0.98]">
+            <div class="flex items-center justify-between mb-0.5">
+              <span class="font-mono font-extrabold text-xs sm:text-sm text-cyber">CHILL</span>
+              <span class="text-base">📼</span>
+            </div>
+            <p class="text-[11px] text-gray-300 leading-snug">
+              Nostalgia, stare bajki, hity z 2018 i bezpieczne wspomnienia.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            id="mode-hardcore"
+            onclick="selectMode('hardcore')"
+            class="mode-btn text-left p-2.5 rounded-2xl border-2 border-white/10 bg-void/60 hover:border-white/25 transition-all active:scale-[0.98]">
+            <div class="flex items-center justify-between mb-0.5">
+              <span class="font-mono font-extrabold text-xs sm:text-sm text-crimson">HARDCORE</span>
+              <span class="text-base">☢️</span>
+            </div>
+            <p class="text-[11px] text-gray-400 leading-snug">
+              Domówka (Mix + Hardcore): głębokie archiwum galerii i DM-ów.
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <!-- 03 // Tryby Specjalne & Filtry Granic -->
+      <div class="bg-surface/90 border border-white/10 rounded-3xl p-3.5 space-y-2 shadow-xl backdrop-blur-sm">
+        <span class="block text-xs font-mono uppercase tracking-wider text-gray-400">
+          03 // Tempo, Impreza & Filtry Granic
+        </span>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-between gap-2 bg-amberretro/10 border border-amberretro/40 rounded-2xl px-3 py-2 cursor-pointer">
+            <div>
+              <span class="block text-[11px] font-extrabold text-amberretro">🍻 IMPREZOWY</span>
+              <span class="block text-[9px] font-mono text-gray-300">Łyki/szoty + Wyrok</span>
+            </div>
+            <input type="checkbox" id="party-mode-toggle" onchange="updateSetupOptions()" class="w-4 h-4 accent-amberretro rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-2 bg-crimson/10 border border-crimson/40 rounded-2xl px-3 py-2 cursor-pointer">
+            <div>
+              <span class="block text-[11px] font-extrabold text-crimson">⚡ HOT SEAT 20s</span>
+              <span class="block text-[9px] font-mono text-gray-300">Auto-kara po 20s</span>
+            </div>
+            <input type="checkbox" id="hotseat-mode-toggle" onchange="updateSetupOptions()" class="w-4 h-4 accent-crimson rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 bg-void/70 border border-white/10 rounded-2xl px-3 py-2 cursor-pointer">
+          <div>
+            <span class="block text-xs font-bold text-white">Bez byłych i crushy</span>
+            <span class="block text-[10px] font-mono text-gray-400">Wycina karty o ex, crushach i starych DM-ach</span>
+          </div>
+          <input type="checkbox" id="filter-no-ex" onchange="updateSetupOptions()" class="w-4 h-4 accent-cyber rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-3 bg-void/70 border border-white/10 rounded-2xl px-3 py-2 cursor-pointer">
+          <div>
+            <span class="block text-xs font-bold text-white">Bez rodziców i przypałów rodzinnych</span>
+            <span class="block text-[10px] font-mono text-gray-400">Wycina zadania z rodziną, domem i rodzicami</span>
+          </div>
+          <input type="checkbox" id="filter-no-family" onchange="updateSetupOptions()" class="w-4 h-4 accent-cyber rounded cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- 04 // Limit Punktów Wstydu -->
+      <div class="bg-surface/90 border border-white/10 rounded-3xl p-3.5 space-y-2 shadow-xl backdrop-blur-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono uppercase tracking-wider text-gray-400">
+            04 // Limit Punktów Wstydu
+          </span>
+          <span class="text-[10px] font-mono text-acid">2x SKIP • 1x VETO</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectLimit(3)" id="limit-3" class="limit-btn py-1.5 rounded-2xl font-mono font-bold text-xs border border-white/15 bg-void text-gray-400 transition-all">
+            3 PKT <span class="block text-[9px] font-normal opacity-75">Szybka</span>
+          </button>
+          <button type="button" onclick="selectLimit(5)" id="limit-5" class="limit-btn py-1.5 rounded-2xl font-mono font-bold text-xs border-2 border-acid bg-acid/15 text-acid transition-all">
+            5 PKT <span class="block text-[9px] font-normal opacity-90">Klasyk</span>
+          </button>
+          <button type="button" onclick="selectLimit(7)" id="limit-7" class="limit-btn py-1.5 rounded-2xl font-mono font-bold text-xs border border-white/15 bg-void text-gray-400 transition-all">
+            7 PKT <span class="block text-[9px] font-normal opacity-75">Maraton</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Start -->
+      <button
+        type="button"
+        id="start-game-btn"
+        onclick="startGame()"
+        class="w-full py-3.5 rounded-2xl bg-acid hover:bg-acid/95 active:scale-[0.98] text-void font-black text-base tracking-wide uppercase transition-all shadow-lg glow-acid">
+        ROZPOCZNIJ ARCHIWIZACJĘ →
+      </button>
+    </section>
+
+
+    <!-- ==================== EKRAN 2: ROZGRYWKA (GAMEPLAY) ==================== -->
+    <section id="screen-game" class="hidden flex-col justify-between flex-1 gap-2 py-0.5">
+
+      <!-- Górny pasek stanu + Hot Seat + Modyfikator + Tabela wyników -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between bg-surface/90 border border-white/10 rounded-2xl px-3 py-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="game-mode-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-cyber/20 text-cyber uppercase">
+              CHILL
+            </span>
+            <span id="online-room-chip" class="hidden text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-acid/20 text-acid uppercase">
+              🌐 ----
+            </span>
+            <span id="party-badge" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-amberretro/20 text-amberretro uppercase">
+              🍻 IMPREZA
+            </span>
+            <span id="hotseat-badge" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-crimson/20 text-crimson uppercase">
+              ⚡ HOT SEAT
+            </span>
+            <span class="text-xs font-mono text-gray-400">
+              R.<strong id="round-number" class="text-white">01</strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="text-[11px] font-mono text-gray-400 hover:text-white px-2.5 py-1 rounded-xl bg-white/5 hover:bg-white/10 transition-colors">
+            Zakończ
+          </button>
+        </div>
+
+        <!-- Pasek odliczania HOT SEAT (20s na decyzję) -->
+        <div id="hotseat-bar-wrap" class="hidden bg-crimson/15 border border-crimson/50 rounded-2xl px-3 py-1.5 space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-mono font-extrabold">
+            <span class="text-crimson uppercase flex items-center gap-1">
+              <span>⚡ HOT SEAT: CZAS NA DECYZJĘ!</span>
+            </span>
+            <span id="hotseat-seconds-label" class="text-white">20s</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-void overflow-hidden">
+            <div id="hotseat-progress-fill" class="h-full bg-crimson transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Baner aktywnego Modyfikatora Rundy -->
+        <div id="modifier-banner" class="hidden bg-gradient-to-r from-violetneon/20 via-crimson/15 to-cyber/20 border border-violetneon/50 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="modifier-icon" class="text-base shrink-0">🦠</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono font-extrabold uppercase px-1.5 py-0.2 rounded bg-violetneon text-void">WIRUS</span>
+                <span id="modifier-title" class="text-xs font-black text-white truncate">TRYB NOKIA 3310</span>
+              </div>
+              <p id="modifier-desc" class="text-[10px] text-gray-300 truncate">Opis zasady...</p>
+            </div>
+          </div>
+          <span id="modifier-turns-left" class="text-[10px] font-mono font-extrabold text-acid bg-void/80 border border-acid/30 px-2 py-0.5 rounded-xl shrink-0">
+            3 TURY
+          </span>
+        </div>
+
+        <!-- Pasek wyników z klikalnymi ksywami (Szafa z Ksywami) -->
+        <div class="space-y-0.5">
+          <div id="scoreboard-strip" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <p class="text-[9px] font-mono text-gray-500 px-1">
+            💡 Kliknij gracza na pasku powyżej, aby nadać mu tytuł tymczasowy (Szafa z Ksywami).
+          </p>
+        </div>
+
+        <!-- Aktywny Kurator + Przyciski 1v1 i VETO -->
+        <div class="bg-gradient-to-r from-surface via-cardbg to-surface border border-white/10 rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="active-curator-avatar" class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm text-void shrink-0 bg-acid">
+              M
+            </div>
+            <div class="min-w-0">
+              <span class="block text-[9px] font-mono uppercase tracking-widest text-gray-400">
+                Kurator rundy:
+              </span>
+              <span id="active-curator-name" class="text-sm sm:text-base font-black text-white tracking-tight truncate block">
+                Gracz
+              </span>
+              <span id="active-curator-title" class="hidden text-[10px] font-mono font-bold text-violetneon truncate block">
+                🏷️ Tytuł tymczasowy
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="openDuelModal(false)"
+              class="px-2 py-2 rounded-xl bg-crimson/15 hover:bg-crimson/25 border border-crimson/50 text-crimson font-mono text-[10px] font-extrabold active:scale-95 transition-all"
+              title="Pojedynek 1v1">
+              ⚔️ 1v1
+            </button>
+            <button
+              type="button"
+              id="veto-btn"
+              onclick="useVetoToken()"
+              class="px-2.5 py-2 rounded-xl bg-amberretro/15 hover:bg-amberretro/25 border border-amberretro/50 text-amberretro font-mono text-[10px] font-extrabold active:scale-95 transition-all flex items-center gap-1">
+              <span>🔥 VETO</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Główna Karta Zadania -->
+      <div id="card-container" class="flex-1 flex flex-col justify-center my-0.5">
+        <div id="game-card" class="bg-cardbg border-2 border-cyber/50 rounded-3xl p-4 shadow-2xl flex flex-col justify-between min-h-[295px] relative overflow-hidden animate-card-3d">
+
+          <div id="card-bg-icon" class="absolute -right-4 -bottom-6 text-8xl opacity-[0.04] pointer-events-none select-none font-black">
+            01
+          </div>
+
+          <!-- Nagłówek karty -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="card-category-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-extrabold uppercase tracking-wider bg-cyber/15 text-cyber border border-cyber/30">
+                <span>🔍</span> <span id="card-category-name">WYKOPALISKA</span>
+              </span>
+              <div class="flex items-center gap-1.5">
+                <span id="card-custom-badge" class="hidden text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-violetneon/20 text-violetneon border border-violetneon/40">
+                  [CUSTOM]
+                </span>
+                <span id="card-id-tag" class="text-[11px] font-mono text-gray-500">
+                  #ARC-01
+                </span>
+              </div>
+            </div>
+
+            <p id="card-category-hint" class="text-[11px] font-mono text-gray-400 border-b border-white/10 pb-1.5">
+              Pokaż dowód na ekranie swojego telefonu.
+            </p>
+          </div>
+
+          <!-- Treść główna zadania -->
+          <div class="my-3 space-y-2.5">
+            <p id="card-prompt-text" class="text-base sm:text-lg font-bold text-white leading-snug tracking-tight">
+              Ładowanie akt archiwum...
+            </p>
+
+            <!-- Specjalny przycisk Tajnego Głosowania dla kategorii CZARNA SKRZYNKA -->
+            <div id="secret-vote-cta" class="hidden pt-1 space-y-1.5">
+              <button
+                type="button"
+                onclick="startSecretVoting()"
+                class="w-full py-3 px-4 rounded-2xl bg-crimson hover:bg-crimson/90 text-white font-black text-xs sm:text-sm uppercase tracking-wide shadow-lg shadow-crimson/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <span>🗳️ Rozpocznij tajne głosowanie</span>
+              </button>
+              <p id="online-votes-live-counter" class="hidden text-center text-[10px] font-mono text-acid"></p>
+            </div>
+          </div>
+
+          <!-- Sekcja dodatkowa: Timer 30s/45s + Lokalny/Wspólny dowód + Story PNG -->
+          <div class="space-y-2 pt-2 border-t border-white/10">
+
+            <div class="bg-void/85 border border-white/10 rounded-2xl p-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="relative w-9 h-9 flex items-center justify-center shrink-0">
+                  <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+                    <path class="text-white/10" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path id="timer-ring" class="text-acid transition-all duration-300" stroke-dasharray="100, 100" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-linejoin="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  </svg>
+                  <span id="timer-display" class="absolute font-mono text-[10px] font-extrabold text-white">30s</span>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1">
+                    <span class="text-[11px] font-bold text-gray-200">Stoper</span>
+                    <button type="button" onclick="setTimerDuration(30)" id="dur-30" class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-acid/20 text-acid font-bold">30s</button>
+                    <button type="button" onclick="setTimerDuration(45)" id="dur-45" class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-gray-400 font-bold">45s</button>
+                  </div>
+                  <span id="timer-status-text" class="text-[10px] text-gray-500 font-mono">Gotowy</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="timer-toggle-btn" onclick="toggleTimer()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-[11px] font-mono font-bold text-white transition-all">
+                  Start
+                </button>
+                <button type="button" onclick="resetTimer()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white text-xs font-mono transition-all" title="Resetuj stoper">
+                  ↺
+                </button>
+              </div>
+            </div>
+
+            <div id="evidence-preview-box" class="hidden relative rounded-2xl overflow-hidden border border-white/20 bg-black">
+              <img id="evidence-img" src="" alt="Dowód z rundy" class="w-full max-h-32 object-contain mx-auto" />
+              <button type="button" onclick="clearLocalPhoto()" class="absolute top-2 right-2 bg-black/80 text-white text-[11px] font-mono px-2.5 py-1 rounded-xl border border-white/20">
+                ✕ Ukryj
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-dashed border-white/20 text-[11px] font-mono text-gray-200 cursor-pointer transition-colors text-center">
+                <span>📎 Załącz dowód</span>
+                <input type="file" id="evidence-input" accept="image/*" class="hidden" onchange="handleLocalPhoto(event)" />
+              </label>
+
+              <button
+                type="button"
+                onclick="openStoryGeneratorModal()"
+                class="flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl bg-cyber/15 hover:bg-cyber/25 border border-cyber/40 text-[11px] font-mono font-bold text-cyber transition-colors active:scale-95">
+                <span>📸 Karta Story PNG</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Rozstrzygnięcia Rundy (Ocena Wykonania + PIJESZ + SKIP) -->
+      <div class="bg-surface/95 border border-white/10 rounded-3xl p-3 space-y-2 shadow-xl">
+
+        <div id="verdict-buttons-row" class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            id="btn-rich-pass"
+            onclick="handleRichPass()"
+            class="py-2.5 px-2.5 rounded-2xl bg-acid/15 hover:bg-acid/25 border border-acid/45 text-acid font-extrabold text-xs active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center">
+            <span id="btn-rich-pass-title">🔥 Zaliczone na bogato</span>
+            <span id="btn-rich-pass-sub" class="text-[10px] font-mono opacity-85 font-normal">Rozdaj +1 pkt komuś</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-weak-fail"
+            onclick="handleWeakFail()"
+            class="py-2.5 px-2.5 rounded-2xl bg-crimson/15 hover:bg-crimson/25 border border-crimson/45 text-crimson font-extrabold text-xs active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center">
+            <span id="btn-weak-fail-title">🤡 Ściema / Słabo</span>
+            <span id="btn-weak-fail-sub" class="text-[10px] font-mono opacity-85 font-normal">+1 pkt Wstydu dla Ciebie</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button
+            type="button"
+            onclick="handleDrinkAction()"
+            class="py-2 px-2 rounded-2xl bg-amberretro/15 hover:bg-amberretro/25 border border-amberretro/50 text-amberretro font-black text-[11px] active:scale-95 transition-all flex flex-col items-center justify-center">
+            <span>🍻 PIJESZ</span>
+            <span class="text-[9px] font-mono font-normal opacity-90">+1 pkt + kolejka</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-skip-card"
+            onclick="handleSkipAction()"
+            class="py-2 px-2 rounded-2xl bg-cyber/15 hover:bg-cyber/25 border border-cyber/45 text-cyber font-black text-[11px] active:scale-95 transition-all flex flex-col items-center justify-center">
+            <span id="skip-btn-title">⏭️ SKIP (2)</span>
+            <span class="text-[9px] font-mono font-normal opacity-90">Przerzut karty</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="resolveNeutralPass()"
+            class="py-2 px-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 font-bold text-[11px] active:scale-95 transition-all flex flex-col items-center justify-center">
+            <span>✓ Zwykły Pass</span>
+            <span class="text-[9px] font-mono font-normal text-gray-400">0 pkt / dalej</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ==================== EKRAN 3: FINAŁ + RAPORT Z ARCHIWUM ==================== -->
+    <section id="screen-gameover" class="hidden flex-col justify-between flex-1 gap-3 py-1">
+      <div class="text-center space-y-1">
+        <span class="inline-block px-3 py-1 rounded-full bg-crimson/20 border border-crimson/40 text-crimson font-mono text-[11px] font-bold uppercase tracking-widest">
+          LIMIT ARCHIWUM PRZEKROCZONY
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight">
+          ARCHIWUM <span class="text-crimson">ZAMKNIĘTE</span>
+        </h2>
+      </div>
+
+      <div class="bg-gradient-to-b from-crimson/20 to-surface border-2 border-crimson/60 rounded-3xl p-4 text-center space-y-2 shadow-2xl">
+        <span class="text-xs font-mono uppercase tracking-widest text-crimson font-bold">
+          🏆 GŁÓWNY EKSPONAT WIECZORU
+        </span>
+        <div id="loser-name" class="text-3xl font-black text-white">
+          Gracz
+        </div>
+        <div id="loser-temp-title" class="hidden text-xs font-mono font-bold text-violetneon"></div>
+        <p class="text-xs text-gray-300">
+          Zebrał/a <strong id="loser-points" class="text-crimson">5 Punktów Wstydu</strong>:
+        </p>
+        <div class="bg-void/90 border border-white/15 rounded-2xl p-3 text-left">
+          <span class="block text-[10px] font-mono text-amberretro uppercase mb-1">
+            ⚖️ WYROK KOŃCOWY:
+          </span>
+          <p id="final-punishment-text" class="text-xs sm:text-sm font-bold text-white leading-relaxed">
+            Treść wyroku finałowego...
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-surface border border-white/10 rounded-3xl p-3.5 space-y-2">
+        <span class="block text-xs font-mono uppercase tracking-wider text-gray-400">
+          🏅 Raport, ksywy i odznaki graczy:
+        </span>
+        <div id="final-leaderboard" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+
+      <button
+        type="button"
+        onclick="openSummaryReportModal()"
+        class="w-full py-3 px-4 rounded-2xl bg-cyber/20 hover:bg-cyber/30 border border-cyber/50 text-cyber font-black text-xs uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+        <span>📊 Pobierz „RAPORT Z ARCHIWUM” (PNG 9:16)</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onclick="restartSamePlayers()"
+          class="py-3.5 px-3 rounded-2xl bg-acid text-void font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+          ↻ Rewanż (ta sama ekipa)
+        </button>
+        <button
+          type="button"
+          onclick="backToSetup()"
+          class="py-3.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs uppercase tracking-wide active:scale-95 transition-all">
+          ⚙ Zmień graczy / tryb
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ==================== MODAL: KONFIGURACJA FIREBASE ==================== -->
+  <div id="fb-config-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-cyber/50 rounded-3xl w-full max-w-md p-5 space-y-3 animate-card-3d">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono text-cyber uppercase font-bold">Realtime Database</span>
+          <h3 class="text-base font-black text-white uppercase">⚙ Konfiguracja Firebase</h3>
+        </div>
+        <button type="button" onclick="closeFirebaseConfigModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+      <p class="text-[11px] text-gray-400">
+        Domyślnie załadowano Twój projekt <span class="text-acid font-mono">stare-smieci-gra</span>. Możesz tu nadpisać konfigurację JSON lub przywrócić domyślną.
+      </p>
+      <textarea
+        id="fb-config-textarea"
+        rows="7"
+        class="w-full bg-void border border-white/15 focus:border-cyber rounded-2xl p-3 font-mono text-[11px] text-gray-200 outline-none"
+      ></textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="resetDefaultFirebaseConfig()" class="py-2.5 rounded-xl bg-white/10 text-gray-200 font-mono text-xs font-bold">
+          Przywróć domyślne
+        </button>
+        <button type="button" onclick="saveFirebaseConfigFromModal()" class="py-2.5 rounded-xl bg-cyber text-void font-black text-xs uppercase">
+          Zapisz i połącz
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL 0: ZASADY W 15 SEKUND ==================== -->
+  <div id="rules-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-amberretro/50 rounded-3xl w-full max-w-md p-5 space-y-3.5 animate-card-3d max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <div>
+          <span class="text-[10px] font-mono text-amberretro uppercase font-bold">Ściąga dla ekipy</span>
+          <h3 class="text-base font-black text-white uppercase">⚡ Zasady w 15 sekund</h3>
+        </div>
+        <button type="button" onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs leading-relaxed text-gray-300">
+        <div class="bg-void/85 border border-white/10 rounded-2xl p-3">
+          <strong class="text-white block mb-0.5">🎯 Cel gry:</strong>
+          Nie dobić do limitu <span class="text-crimson font-bold">Punktów Wstydu</span> (3, 5 lub 7). Kto pierwszy osiągnie limit — przegrywa i dostaje <span class="text-amberretro font-bold">Wyrok Końcowy</span>.
+        </div>
+
+        <div class="bg-void/85 border border-white/10 rounded-2xl p-3 space-y-1">
+          <strong class="text-acid block">🔥 Zaliczone na bogato vs 🤡 Ściema:</strong>
+          <p>• <strong class="text-acid">Zaliczone na bogato:</strong> zrobiłeś zadanie wzorowo — wybierasz dowolną osobę i wrzucasz jej <strong class="text-white">+1 Punkt Wstydu</strong>.</p>
+          <p>• <strong class="text-crimson">Ściema / Słabo:</strong> grupa uznała, że się wykręcasz — bierzesz <strong class="text-white">+1 Punkt Wstydu</strong> na siebie.</p>
+        </div>
+
+        <div class="bg-void/85 border border-white/10 rounded-2xl p-3 space-y-1">
+          <strong class="text-amberretro block">🍻 PIJESZ vs ⏭️ SKIP vs 🔥 VETO:</strong>
+          <p>• <strong class="text-amberretro">PIJESZ:</strong> odpuszczasz kartę, bierzesz <strong class="text-white">+1 Punkt Wstydu</strong> i pijesz kolejkę/szota.</p>
+          <p>• <strong class="text-cyber">SKIP (2 na grę):</strong> darmowy przerzut na nową kartę bez punktów i bez picia.</p>
+          <p>• <strong class="text-crimson">VETO / SPAL (1 na grę):</strong> palisz niewygodną kartę za cenę <strong class="text-white">+1 Punktu Wstydu</strong>.</p>
+        </div>
+
+        <div class="bg-void/85 border border-white/10 rounded-2xl p-3 space-y-1">
+          <strong class="text-violetneon block">🌐 Multiplayer, Czarna Skrzynka & Szafa z Ksywami:</strong>
+          <p>• <strong class="text-cyber">Multiplayer:</strong> stwórz pokój na 4 znaki, wyślij link znajomym i grajcie na własnych telefonach.</p>
+          <p>• <strong class="text-crimson">Czarna Skrzynka:</strong> tajne głosowanie na żywo — kto dostanie najwięcej głosów, bierze +1 pkt.</p>
+          <p>• <strong class="text-violetneon">Szafa z Ksywami:</strong> kliknij dowolnego gracza na górnym pasku w trakcie gry, żeby przykleić mu tytuł tymczasowy.</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeRulesModal()" class="w-full py-3 rounded-2xl bg-amberretro text-void font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+        Wszystko jasne — wracam!
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: SZAFA Z KSYWAMI / TYTUŁ TYMCZASOWY ==================== -->
+  <div id="nickname-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-violetneon/50 rounded-3xl w-full max-w-sm p-5 space-y-3.5 animate-card-3d">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-mono text-violetneon uppercase font-bold">Szafa z Ksywami</span>
+          <h3 class="text-base font-black text-white uppercase">🏷️ Tytuł dla: <span id="nick-modal-player-name" class="text-acid">Gracz</span></h3>
+        </div>
+        <button type="button" onclick="closeNicknameModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <p class="text-[11px] text-gray-400">
+        Wybierz gotową ksywę imprezową albo wpisz własną — pojawi się przy nicku i w Raporcie Końcowym.
+      </p>
+
+      <div id="preset-titles-grid" class="flex flex-wrap gap-1.5"></div>
+
+      <form id="custom-title-form" class="flex gap-2">
+        <input
+          type="text"
+          id="custom-title-input"
+          maxlength="24"
+          placeholder="Własny tytuł (np. Król Przypału)..."
+          class="flex-1 bg-void border border-white/15 focus:border-violetneon rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none"
+        />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-violetneon text-void font-black text-xs uppercase">
+          Ustaw
+        </button>
+      </form>
+
+      <button type="button" onclick="clearPlayerTempTitle()" class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 font-mono text-xs">
+        Usuń tytuł tymczasowy
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: ROZDANIE PUNKTU ("ZALICZONE NA BOGATO") ==================== -->
+  <div id="assign-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-acid/50 rounded-3xl w-full max-w-sm p-5 space-y-3.5 animate-card-3d">
+      <div class="text-center space-y-1">
+        <span class="text-[10px] font-mono text-acid uppercase font-bold">Nagroda za wykonanie</span>
+        <h3 class="text-base font-black text-white uppercase">🎯 Komu wrzucasz Punkt Wstydu?</h3>
+        <p id="assign-modal-desc" class="text-xs text-gray-400">Wybierz gracza, który zgarnia +1 Punkt Wstydu (oraz kolejkę w trybie imprezowym).</p>
+      </div>
+      <div id="assign-players-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      <button type="button" onclick="closeAssignModal()" class="w-full py-2.5 rounded-2xl bg-white/10 text-gray-300 font-mono text-xs font-bold">
+        Anuluj
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: GENERATOR KARTY WSPOMNIEŃ (PNG 9:16) ==================== -->
+  <div id="story-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-cyber/40 rounded-3xl w-full max-w-sm p-4 space-y-3 animate-card-3d max-h-[94dvh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-black text-white uppercase tracking-wide">📸 Karta Wspomnień (9:16)</h3>
+          <p class="text-[11px] text-gray-400 font-mono">Gotowa grafika na Insta Story / TikToka</p>
+        </div>
+        <button type="button" onclick="closeStoryModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="setStoryStamp('NONE')" id="stamp-NONE" class="stamp-btn py-1.5 rounded-xl text-[10px] font-mono font-bold border border-cyber bg-cyber/20 text-cyber">
+          Bez pieczątki
+        </button>
+        <button type="button" onclick="setStoryStamp('PASS')" id="stamp-PASS" class="stamp-btn py-1.5 rounded-xl text-[10px] font-mono font-bold border border-white/15 bg-void text-gray-400">
+          🔥 NA BOGATO
+        </button>
+        <button type="button" onclick="setStoryStamp('SHAME')" id="stamp-SHAME" class="stamp-btn py-1.5 rounded-xl text-[10px] font-mono font-bold border border-white/15 bg-void text-gray-400">
+          +1 PKT WSTYDU
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-hidden flex items-center justify-center bg-black rounded-2xl border border-white/15 p-2 min-h-[240px]">
+        <img id="story-preview-img" src="" alt="Podgląd Story 9:16" class="max-h-[44dvh] w-auto rounded-xl shadow-2xl object-contain" />
+        <canvas id="story-canvas" width="1080" height="1920" class="hidden"></canvas>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onclick="downloadStoryPng()"
+          class="py-3 px-3 rounded-2xl bg-acid text-void font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+          ⬇ Pobierz PNG
+        </button>
+        <button
+          type="button"
+          onclick="shareCanvasImage('story-canvas', 'stare-smieci-karta.png')"
+          class="py-3 px-3 rounded-2xl bg-cyber/20 border border-cyber/50 text-cyber font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+          📤 Udostępnij
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: RAPORT Z ARCHIWUM (PODSUMOWANIE 9:16) ==================== -->
+  <div id="summary-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-acid/40 rounded-3xl w-full max-w-sm p-4 space-y-3 animate-card-3d max-h-[94dvh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-black text-white uppercase tracking-wide">📊 Raport z Archiwum (9:16)</h3>
+          <p class="text-[11px] text-gray-400 font-mono">Podsumowanie całej gry do wrzucenia na Story</p>
+        </div>
+        <button type="button" onclick="closeSummaryModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-hidden flex items-center justify-center bg-black rounded-2xl border border-white/15 p-2 min-h-[250px]">
+        <img id="summary-preview-img" src="" alt="Podgląd Raportu 9:16" class="max-h-[48dvh] w-auto rounded-xl shadow-2xl object-contain" />
+        <canvas id="summary-canvas" width="1080" height="1920" class="hidden"></canvas>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onclick="downloadSummaryPng()"
+          class="py-3 px-3 rounded-2xl bg-acid text-void font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+          ⬇ Pobierz PNG
+        </button>
+        <button
+          type="button"
+          onclick="shareCanvasImage('summary-canvas', 'raport-z-archiwum.png')"
+          class="py-3 px-3 rounded-2xl bg-cyber/20 border border-cyber/50 text-cyber font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+          📤 Udostępnij
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: TAJNE GŁOSOWANIE (CZARNA SKRZYNKA) ==================== -->
+  <div id="secret-vote-modal" class="fixed inset-0 z-50 bg-void/95 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border-2 border-crimson/50 rounded-3xl w-full max-w-md p-5 space-y-4 animate-card-3d">
+
+      <div id="vote-step-handoff" class="text-center space-y-4 py-3">
+        <span class="inline-block px-3 py-1 rounded-full bg-crimson/20 text-crimson font-mono text-[11px] font-bold uppercase">
+          TAJNE GŁOSOWANIE // KROK <span id="vote-progress-text">1/4</span>
+        </span>
+        <div class="space-y-1">
+          <p class="text-xs text-gray-400 font-mono uppercase">Podaj telefon do ręki:</p>
+          <h3 id="voter-handoff-name" class="text-3xl font-black text-white">Gracz</h3>
+        </div>
+        <p class="text-xs text-gray-400 max-w-xs mx-auto leading-relaxed">
+          Upewnij się, że nikt nie patrzy w ekran, i kliknij poniżej, aby oddać swój typ.
+        </p>
+        <button
+          type="button"
+          onclick="revealBallotForVoter()"
+          class="w-full py-4 rounded-2xl bg-crimson text-white font-black text-sm uppercase tracking-wide active:scale-95 transition-all shadow-lg shadow-crimson/25">
+          👁️ Jestem <span id="voter-btn-name">Gracz</span> — Głosuję
+        </button>
+      </div>
+
+      <div id="vote-step-ballot" class="hidden space-y-4">
+        <div class="border-b border-white/10 pb-2.5">
+          <span class="text-[10px] font-mono text-crimson uppercase font-bold">Głosuje: <span id="ballot-voter-name">Gracz</span></span>
+          <p id="ballot-question-text" class="text-xs sm:text-sm font-bold text-white mt-1 leading-snug">
+            Pytanie z Czarnej Skrzynki...
+          </p>
+        </div>
+        <div id="ballot-candidates-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div id="vote-step-results" class="hidden space-y-4">
+        <div class="text-center space-y-1">
+          <span class="inline-block px-3 py-1 rounded-full bg-acid/20 text-acid font-mono text-[11px] font-bold uppercase">
+            WYNIKI TAJNEGO GŁOSOWANIA
+          </span>
+          <h3 class="text-xl font-black text-white uppercase">Werdykt Ekipy</h3>
+        </div>
+
+        <div id="vote-results-bars" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+
+        <div class="bg-void border border-white/10 rounded-2xl p-3 text-center space-y-2">
+          <p id="vote-winner-summary" class="text-xs text-gray-300">
+            Najwięcej głosów: <strong class="text-crimson">Gracz</strong>
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="punishVoteWinner()"
+              class="py-2.5 px-2 rounded-xl bg-crimson text-white font-bold text-xs active:scale-95 transition-all">
+              +1 pkt dla Wybranego
+            </button>
+            <button
+              type="button"
+              onclick="closeSecretVoteAndPass()"
+              class="py-2.5 px-2 rounded-xl bg-acid/20 border border-acid/40 text-acid font-bold text-xs active:scale-95 transition-all">
+              ✓ Wybronił się (0 pkt)
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: POJEDYNEK 1v1 ==================== -->
+  <div id="duel-modal" class="fixed inset-0 z-50 bg-void/95 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border-2 border-crimson/60 rounded-3xl w-full max-w-md p-5 space-y-4 animate-card-3d">
+      <div class="text-center space-y-1">
+        <span class="inline-block px-3 py-1 rounded-full bg-crimson/20 text-crimson font-mono text-[11px] font-extrabold uppercase tracking-wider">
+          ⚔️ POJEDYNEK NOSTALGII 1v1
+        </span>
+        <h3 class="text-xl font-black text-white uppercase">Starcie o Przetrwanie</h3>
+        <p class="text-[11px] text-gray-400">
+          Zwycięzca zrzuca <span class="text-acid font-bold">-1 pkt</span>. Przegrany zgarnia <span class="text-crimson font-bold">+1 pkt</span>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Zawodnik A</label>
+          <select id="duel-p1-select" class="w-full bg-void border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Zawodnik B</label>
+          <select id="duel-p2-select" class="w-full bg-void border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none"></select>
+        </div>
+      </div>
+
+      <div class="bg-void/90 border border-cyber/35 rounded-2xl p-3.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono font-bold text-cyber uppercase">Wspólny temat pojedynku:</span>
+          <button type="button" onclick="randomizeDuelTopic()" class="text-[10px] font-mono text-acid underline">Losuj inny ↻</button>
+        </div>
+        <p id="duel-topic-text" class="text-sm font-bold text-white leading-snug"></p>
+      </div>
+
+      <div class="space-y-2">
+        <span class="block text-[10px] font-mono text-gray-400 uppercase text-center">Kto wygrywa to starcie?</span>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onclick="resolveDuelWinner('p1')"
+            id="duel-win-p1-btn"
+            class="py-3 px-3 rounded-2xl bg-acid/15 hover:bg-acid/25 border border-acid/50 text-acid font-black text-xs active:scale-95 transition-all truncate">
+            Wygrywa A
+          </button>
+          <button
+            type="button"
+            onclick="resolveDuelWinner('p2')"
+            id="duel-win-p2-btn"
+            class="py-3 px-3 rounded-2xl bg-cyber/15 hover:bg-cyber/25 border border-cyber/50 text-cyber font-black text-xs active:scale-95 transition-all truncate">
+            Wygrywa B
+          </button>
+        </div>
+        <button
+          type="button"
+          onclick="closeDuelModal()"
+          class="w-full py-2 rounded-xl bg-white/5 text-gray-400 font-mono text-xs">
+          Anuluj pojedynek
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: WŁASNE KARTY ==================== -->
+  <div id="custom-cards-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-violetneon/50 rounded-3xl w-full max-w-md p-5 space-y-4 animate-card-3d max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black text-white uppercase flex items-center gap-2">
+            <span class="text-violetneon">☣</span> Własne Karty Ekipy
+          </h3>
+          <p class="text-[11px] text-gray-400">Zapisywane lokalnie w przeglądarce (localStorage).</p>
+        </div>
+        <button type="button" onclick="closeCustomCardsModal()" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <form id="custom-card-form" class="space-y-2.5 bg-void/80 border border-white/10 rounded-2xl p-3.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Kategoria</label>
+            <select id="custom-card-category" class="w-full bg-surface border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white outline-none">
+              <option value="WYKOPALISKA">🔍 Wykopaliska</option>
+              <option value="BLEF">🎭 Blef z podwórka</option>
+              <option value="CZAS_PRZESZLY">📼 Czas przeszły</option>
+              <option value="CZARNA_SKRZYNKA">🗳️ Czarna skrzynka</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Tryb</label>
+            <select id="custom-card-mode" class="w-full bg-surface border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white outline-none">
+              <option value="chill">📼 Chill</option>
+              <option value="hardcore">☢️ Hardcore</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-0.5 text-[11px] text-gray-300">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="custom-tag-ex" class="accent-violetneon" />
+            <span>Tag: ex/crush/dm</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="custom-tag-family" class="accent-violetneon" />
+            <span>Tag: rodzina/dom</span>
+          </label>
+        </div>
+
+        <div>
+          <label for="custom-card-text" class="block text-[10px] font-mono text-gray-400 uppercase mb-1">Treść zadania</label>
+          <textarea
+            id="custom-card-text"
+            rows="2"
+            maxlength="220"
+            placeholder="Np. Pokaż swój najstarszy screen z messengera albo opowiedz o pierwszym przypale..."
+            class="w-full bg-surface border border-white/15 focus:border-violetneon rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 outline-none resize-none"
+          ></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-violetneon text-void font-black text-xs uppercase tracking-wide active:scale-95 transition-all">
+          + Zapisz własną kartę
+        </button>
+      </form>
+
+      <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <span class="block text-[10px] font-mono uppercase tracking-wider text-gray-400">
+          Twoje zapisane karty (<span id="modal-custom-count">0</span>):
+        </span>
+        <div id="custom-cards-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: POTWIERDZENIE ZAKOŃCZENIA GRY ==================== -->
+  <div id="reset-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-surface border border-white/15 rounded-3xl w-full max-w-xs p-5 space-y-4 text-center animate-card-3d">
+      <h3 class="text-base font-black text-white uppercase">Zakończyć rozgrywkę?</h3>
+      <p class="text-xs text-gray-400">Wrócisz do ekranu głównego.</p>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="confirmResetToSetup(false)" class="w-full py-2.5 rounded-2xl bg-white/10 text-white font-bold text-xs">
+          Wróć do ustawień (zachowaj zapis)
+        </button>
+        <button type="button" onclick="confirmResetToSetup(true)" class="w-full py-2.5 rounded-2xl bg-crimson text-white font-bold text-xs">
+          Wyczyść zapis i wyjdź
+        </button>
+        <button type="button" onclick="closeResetModal()" class="w-full py-2 rounded-xl text-gray-400 font-mono text-xs">
+          Wróć do gry
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Firebase Compat SDK dla czystego współdziałania z globalnymi funkcjami aplikacji -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    /* =========================================================================
+       0. KONFIGURACJA FIREBASE (PROJEKT UŻYTKOWNIKA: stare-smieci-gra)
+       ========================================================================= */
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDcqP5AkRSEekrUPcF6ihHBeanDYU-IN3Q",
+      authDomain: "stare-smieci-gra.firebaseapp.com",
+      databaseURL: "https://stare-smieci-gra-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "stare-smieci-gra",
+      storageBucket: "stare-smieci-gra.firebasestorage.app",
+      messagingSenderId: "360460323349",
+      appId: "1:360460323349:web:5d0c2035c5749453b81c1c"
+    };
+
+    /* =========================================================================
+       1. BAZA 96 UNIKALNYCH KART POLSKICH Z TAGAMI GRANIC (ex, family)
+       ========================================================================= */
+    const CARDS_DB = [
+      { id: 'WYK-C01', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Przewiń galerię na samą górę (najstarsze zdjęcia) i pokaż wszystkim 3. zdjęcie od początku bez tłumaczenia kontekstu.' },
+      { id: 'WYK-C02', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Wejdź w notatki w telefonie i przeczytaj na głos najstarszą zapisaną listę, pomysł lub tekst.' },
+      { id: 'WYK-C03', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Pokaż swoją historię wyszukiwania na YouTube lub najstarsze polubione wideo.' },
+      { id: 'WYK-C04', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Znajdź w galerii zdjęcie lub screen sprzed minimum 3 lat, na którym masz najdziwniejszą minę.' },
+      { id: 'WYK-C05', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Pokaż swój najbardziej chaotyczny lub nieposortowany folder z aplikacjami / ekran główny w telefonie.' },
+      { id: 'WYK-C06', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Otwórz Spotify lub YouTube Music i pokaż piosenkę, której słuchałeś najczęściej na przełomie podstawówki i szkoły średniej.' },
+      { id: 'WYK-C07', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Znajdź w zdjęciach fotkę jedzenia, które kiedyś wydawało Ci się absolutnym szczytem kulinarnym.' },
+      { id: 'WYK-C08', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Pokaż ostatnie pobrane pliki w telefonie — każdy musi ocenić, po co Ci to było.' },
+      { id: 'WYK-C09', cat: 'WYKOPALISKA', mode: 'chill', tags: ['family'], text: 'Znajdź w galerii najstarsze zdjęcie z wakacji lub wyjazdu z rodziną i opowiedz, co działo się 5 minut później.' },
+      { id: 'WYK-C10', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Pokaż najstarszy zapisany mem albo śmieszny obrazek w galerii, który wciąż Cię bawi.' },
+      { id: 'WYK-C11', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Sprawdź w wyszukiwarce przeglądarki ostatnią rzecz, którą wpisywałeś przed dzisiejszym spotkaniem.' },
+      { id: 'WYK-C12', cat: 'WYKOPALISKA', mode: 'chill', tags: [], text: 'Pokaż swój stary profil w jakiejkolwiek grze, na Steamie, konsoli lub starym koncie społecznościowym.' },
+
+      { id: 'WYK-H01', cat: 'WYKOPALISKA', mode: 'hardcore', tags: ['ex'], text: 'Wpisz w wyszukiwarce Instagrama, Messengera lub TikToka pierwszą literę imienia osoby, z którą kiedyś pisałeś/aś najdłużej, i pokaż podpowiedzi.' },
+      { id: 'WYK-H02', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Pokaż folder „Ostatnio usunięte” w galerii (lub wyjaśnij, dlaczego jest pusty).' },
+      { id: 'WYK-H03', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Znajdź w galerii najbardziej krindżowe zdjęcie swojej dawnej fryzury lub stylówki z lat szkolnych.' },
+      { id: 'WYK-H04', cat: 'WYKOPALISKA', mode: 'hardcore', tags: ['ex'], text: 'Pokaż najstarszą zachowaną wiadomość albo reakcję w DM-ach, z której dziś najbardziej się śmiejesz.' },
+      { id: 'WYK-H05', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Przeczytaj na głos swój najbardziej dramatyczny lub filozoficzny wpis z notatek z czasów gorszego dnia.' },
+      { id: 'WYK-H06', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Pokaż zdjęcie w galerii, które zrobiłeś/aś przez przypadek w kieszeni albo w absolutnie złym momencie.' },
+      { id: 'WYK-H07', cat: 'WYKOPALISKA', mode: 'hardcore', tags: ['family'], text: 'Pokaż ostatnią wiadomość od rodziców lub rodzeństwa i przeczytaj ostatnie 3 słowa.' },
+      { id: 'WYK-H08', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Otwórz zapisane posty na Instagramie lub TikToku i pokaż pierwsze zapisane wideo od góry.' },
+      { id: 'WYK-H09', cat: 'WYKOPALISKA', mode: 'hardcore', tags: ['ex'], text: 'Pokaż listę osób, które najczęściej oglądają Twoje relacje albo z którymi masz najdłuższą historię czatu.' },
+      { id: 'WYK-H10', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Pokaż najdziwniejszy budzik ustawiony w Twojej aplikacji zegara (godzina + etykieta).' },
+      { id: 'WYK-H11', cat: 'WYKOPALISKA', mode: 'hardcore', tags: [], text: 'Znajdź w galerii zdjęcie z imprezy, wyjścia albo nocnego spaceru, które wygląda jak kadr z filmu akcji.' },
+      { id: 'WYK-H12', cat: 'WYKOPALISKA', mode: 'hardcore', tags: ['ex'], text: 'Pokaż swój stary nick lub dawny opis profilowy z czasów, gdy myślałeś/aś, że jesteś tajemniczy/a.' },
+
+      { id: 'BLF-C01', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz (prawdziwą lub zmyśloną) historię o tym, jak w podstawówce zgubiłeś/aś coś cennego albo ważnego.' },
+      { id: 'BLF-C02', cat: 'BLEF', mode: 'chill', tags: [], text: 'Przygotuj 30-sekundową opowieść o najdziwniejszym „biznesie” lub wymianie na podwórku/w szkole.' },
+      { id: 'BLF-C03', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o największym fuksie w grze komputerowej, na boisku lub podczas klasówki.' },
+      { id: 'BLF-C04', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o najgłupszej rzeczy, w którą święcie wierzyłeś/aś jako dziecko.' },
+      { id: 'BLF-C05', cat: 'BLEF', mode: 'chill', tags: [], text: 'Przytocz historię o tym, jak udawałeś/aś chorobę, żeby nie iść do szkoły albo na zajęcia.' },
+      { id: 'BLF-C06', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o zwierzęciu (swoim, sąsiada lub napotkanym), które zrobiło coś zupełnie absurdalnego.' },
+      { id: 'BLF-C07', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o najdziwniejszej rzeczy, którą kiedyś zjadłeś/aś z ciekawości lub po zakładzie.' },
+      { id: 'BLF-C08', cat: 'BLEF', mode: 'chill', tags: ['family'], text: 'Opowiedz historię z rodzinnego wyjazdu, podczas której wszyscy pomylili drogę albo coś poszło nie tak.' },
+      { id: 'BLF-C09', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o swoim pierwszym „wielkim projekcie” (kanał YT, komiks, strona, zespół), który skończył się po 2 dniach.' },
+      { id: 'BLF-C10', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o tym, jak kiedyś zgubiłeś/aś się w znanym miejscu lub wsiadłeś/aś w zły autobus/pociąg.' },
+      { id: 'BLF-C11', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o najbardziej absurdalnej wymówce, jaką kiedykolwiek usłyszałeś/aś na lekcji.' },
+      { id: 'BLF-C12', cat: 'BLEF', mode: 'chill', tags: [], text: 'Opowiedz o najdziwniejszym prezencie urodzinowym albo świątecznym, jaki dostałeś/aś.' },
+
+      { id: 'BLF-H01', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o swoim największym przypale w szkole, gdy nauczyciel nakrył Cię na czymś, czego nie było widać.' },
+      { id: 'BLF-H02', cat: 'BLEF', mode: 'hardcore', tags: ['ex'], text: 'Opowiedz o najbardziej niezręcznej sytuacji związanej z sympatią lub crashem w czasach szkolnych.' },
+      { id: 'BLF-H03', cat: 'BLEF', mode: 'hardcore', tags: ['family'], text: 'Opowiedz historię o tym, jak w domu coś niechcący zepsułeś/aś i próbowałeś/aś zrzucić winę na kogoś innego.' },
+      { id: 'BLF-H04', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o sytuacji, gdy w miejscu publicznym wybuchnąłeś/aś niekontrolowanym śmiechem w najgorszym momencie.' },
+      { id: 'BLF-H05', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o najgłupszym zakładzie, w którym wziąłeś/aś udział i jak się skończył.' },
+      { id: 'BLF-H06', cat: 'BLEF', mode: 'hardcore', tags: ['ex'], text: 'Opowiedz o wysłaniu wiadomości nie do tej osoby, co trzeba — co tam było napisane?' },
+      { id: 'BLF-H07', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o momencie, gdy wszedłeś/aś do złego pomieszczenia, szatni albo grupy.' },
+      { id: 'BLF-H08', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o najbardziej kompromitującym upadku lub wpadce fizycznej przed innymi ludźmi.' },
+      { id: 'BLF-H09', cat: 'BLEF', mode: 'hardcore', tags: ['family'], text: 'Opowiedz o tym, jak rodzice sprawdzali Twój telefon, komputer lub pokój — i co wtedy czułeś/aś.' },
+      { id: 'BLF-H10', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o kłamstwie, które urosło do tak absurdalnych rozmiarów, że sam/a się w nim pogubiłeś/aś.' },
+      { id: 'BLF-H11', cat: 'BLEF', mode: 'hardcore', tags: ['ex'], text: 'Opowiedz o najdziwniejszym komplemencie albo tekście na podryw, jaki kiedykolwiek usłyszałeś/aś lub użyłeś/aś.' },
+      { id: 'BLF-H12', cat: 'BLEF', mode: 'hardcore', tags: [], text: 'Opowiedz o nocy, kiedy w ogóle nie zmrużyłeś/aś oka przez przypał albo głupi pomysł.' },
+
+      { id: 'CPR-C01', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Odtwórz z pamięci układ lub gest z dawnego trendu z TikToka / Musical.ly. Jeśli ekipa zgadnie co to — zaliczone na bogato!' },
+      { id: 'CPR-C02', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Puść na 20 sekund utwór, który był Twoim ulubionym numerem kilka lat temu, i zrób do niego minę z tamtych lat.' },
+      { id: 'CPR-C03', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Zareklamuj jak w telezakupach z lat 2000. dowolny przedmiot leżący w zasięgu ręki.' },
+      { id: 'CPR-C04', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Wciel się na 20 sekund w postać ze starej bajki albo gry z dzieciństwa i wypowiedz jej kultowy tekst.' },
+      { id: 'CPR-C05', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Zrób swój dawny „szkolny podpis” lub autograf w powietrzu albo na ekranie.' },
+      { id: 'CPR-C06', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Przetłumacz współczesne zdanie z młodzieżowego slangu na „sztywny język pana od historii / polskiego”.' },
+      { id: 'CPR-C07', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Pokaż pozę, w której najczęściej pozowało się na zdjęciach w podstawówce/gimnazjum.' },
+      { id: 'CPR-C08', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Zanuć melodię czołówki starego programu TV lub bajki — reszta ma zgadnąć tytuł.' },
+      { id: 'CPR-C09', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Opisz swój dawny idealny zestaw ze sklepiku szkolnego tak, jakby to było danie z Michelin.' },
+      { id: 'CPR-C10', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Zrób minę „totalnego skupienia” gracza, który właśnie przegrywa ważny mecz w grze.' },
+      { id: 'CPR-C11', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Przedstaw resztę grupy jak dawny youtuber robiący „room tour” albo „haul zakupowy”.' },
+      { id: 'CPR-C12', cat: 'CZAS_PRZESZLY', mode: 'chill', tags: [], text: 'Wypowiedz 3 zdania czystym, dawnym slangiem internetowym (XP, noob, lol, xd, żal.pl) z pełną powagą.' },
+
+      { id: 'CPR-H01', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: ['family'], text: 'Wyślij krótką wiadomość albo głosówkę do kogoś z rodziny z pytaniem: „Ej, pamiętasz jeszcze tamtą akcję z [dowolny rok]?”.' },
+      { id: 'CPR-H02', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Przeczytaj dramatycznym głosem lektora filmowego swój najstarszy notatnik lub wiadomość z archiwum.' },
+      { id: 'CPR-H03', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Odtwórz scenkę: „Tłumaczysz się przed surowym rodzicem / nauczycielem z czegoś, czego nie zrobiłeś/aś”.' },
+      { id: 'CPR-H04', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Przez kolejną minutę odpowiadaj na każde pytanie grupy wyłącznie cytatem z piosenki albo mema.' },
+      { id: 'CPR-H05', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: ['ex'], text: 'Zrób teatralne odczytanie „wiadomości do dawnej sympatii” w stylu dramatu romantycznego.' },
+      { id: 'CPR-H06', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Zrób 20-sekundowy „rap o moich dawnych decyzjach życiowych” z beatem wybijanym przez grupę.' },
+      { id: 'CPR-H07', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Wciel się w rolę komentatora sportowego i na żywo skomentuj to, co robi teraz osoba po Twojej prawej.' },
+      { id: 'CPR-H08', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Ułóż na poczekaniu 4-wersowy wiersz o swoim najbardziej krindżowym wspomnieniu.' },
+      { id: 'CPR-H09', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Zrób „przeprosiny influencera” z poważną miną za swój dawny wybór modowy.' },
+      { id: 'CPR-H10', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Przez całą następną rundę mów z przesadnym, teatralnym akcentem.' },
+      { id: 'CPR-H11', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Odezwij się do wybranej osoby z grupy jak stary znajomy ze szkoły, którego nie widziałeś/aś od 10 lat.' },
+      { id: 'CPR-H12', cat: 'CZAS_PRZESZLY', mode: 'hardcore', tags: [], text: 'Zrób minę „odkryłem/am coś strasznego w starym folderze” i utrzymaj ją przez 15 sekund.' },
+
+      { id: 'CSK-C01', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto z nas miał najbardziej żenujący nick w grach lub sieci w czasach podstawówki?' },
+      { id: 'CSK-C02', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto jako jedyny mógłby jeszcze dzisiaj wkręcić się w zbieranie kart, naklejek albo starych gadżetów?' },
+      { id: 'CSK-C03', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto z ekipy ma najbardziej chaotyczną galerię zdjęć w telefonie?' },
+      { id: 'CSK-C04', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto najdłużej potrafił słuchać w kółko jednej i tej samej piosenki?' },
+      { id: 'CSK-C05', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto najbardziej zmienił się wizualnie od czasów podstawówki/gimnazjum?' },
+      { id: 'CSK-C06', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto z nas miał największy talent do wymyślania absurdalnych wymówek?' },
+      { id: 'CSK-C07', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto jako pierwszy odpalał w dzieciństwie kreskówki albo gry o świcie?' },
+      { id: 'CSK-C08', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto z ekipy ma najwięcej nieotwartych powiadomień albo zakładek w przeglądarce?' },
+      { id: 'CSK-C09', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto najbardziej nie chce przyznać się do swojego dawnego gustu muzycznego?' },
+      { id: 'CSK-C10', cat: 'CZARNA_SKRZYNKA', mode: 'chill', tags: [], text: 'Kto najlepiej blefuje podczas opowiadania starych historii?' },
+
+      { id: 'CSK-H01', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto z nas ma w telefonie najwięcej zdjęć, których absolutnie nie wolno pokazać reszcie?' },
+      { id: 'CSK-H02', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: ['ex'], text: 'Kto najszybciej wraca do starych rozmów albo sprawdza dawne profile?' },
+      { id: 'CSK-H03', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto z ekipy miał najwięcej przypałów w szkole lub na wycieczkach?' },
+      { id: 'CSK-H04', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto jako pierwszy spaliłby własną kartę Veto ze strachu przed zadaniem?' },
+      { id: 'CSK-H05', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: ['family'], text: 'Kto najbardziej boi się, że jego/jej rodzice zobaczą niektóre rzeczy z telefonu?' },
+      { id: 'CSK-H06', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto z nas ma najbardziej podejrzaną historię wyszukiwania w późnych godzinach nocnych?' },
+      { id: 'CSK-H07', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto najłatwiej daje się wkręcić w głupi pomysł na imprezie?' },
+      { id: 'CSK-H08', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto z ekipy ma najwięcej „tajnych notatek” albo niedokończonych pomysłów?' },
+      { id: 'CSK-H09', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: ['ex'], text: 'Kto miał najbardziej dramatyczną historię miłosną/sympatii w czasach szkolnych?' },
+      { id: 'CSK-H10', cat: 'CZARNA_SKRZYNKA', mode: 'hardcore', tags: [], text: 'Kto z nas najgorzej znosi przegraną i najdłużej rozpamiętuje wpadki?' }
+    ];
+
+    /* =========================================================================
+       2. MODYFIKATORY, POJEDYNKI 1v1, TYTUŁY TYMCZASOWE I WYROKI KOŃCOWE
+       ========================================================================= */
+    const MODIFIERS_POOL = [
+      { id: 'MOD_NOKIA', icon: '📱', title: 'TRYB NOKIA 3310', desc: 'Zakaz angielskich słów i slangu z TikToka! Wpadka = +1 pkt.', turns: 3 },
+      { id: 'MOD_2X', icon: '⚡', title: 'PODWÓJNE STAWKI (2X)', desc: 'Każdy przyznany Punkt Wstydu liczy się PODWÓJNIE (+2 pkt)!', turns: 3 },
+      { id: 'MOD_SWAP_PHONE', icon: '🔄', title: 'ZAMIANA TELEFONÓW', desc: 'Zadania z Wykopalisk wykonujesz na telefonie osoby po lewej.', turns: 3 },
+      { id: 'MOD_AUDIT', icon: '🚨', title: 'KONTROLA ARCHIWUM', desc: 'Użycie 🔥 VETO kosztuje dodatkowo +1 Punkt Wstydu!', turns: 3 }
+    ];
+
+    const PRESET_TEMP_TITLES = [
+      'Król Krindżu',
+      'Cenzura Włączona',
+      'Ofiara Algorytmu',
+      'Naczelny Blefiarz',
+      'Bez Hamulców',
+      'Strażnik Galerii',
+      'Kolekcjoner Wstydu',
+      'Weteran GG'
+    ];
+
+    const DUEL_TOPICS = [
+      'Kto ma starsze lub bardziej absurdalne zdjęcie w galerii?',
+      'Kto wskaże bardziej krindżowy numer z dawnych czasów?',
+      'Kto lepiej opowie o swoim najgłupszym pomyśle z dzieciństwa?',
+      'Kto ma bardziej chaotyczny ekran główny lub notatki w telefonie?',
+      'Kto lepiej odegra scenkę „zaskoczony/a w środku nocy”?'
+    ];
+
+    const FINAL_VERDICTS_CHILL = [
+      'Przegryw wybiera jedną piosenkę z 2016–2019 roku i słucha jej na pełnym skupieniu przez 45 sekund, gdy reszta ekipy go ocenia.',
+      'Przegryw musi opowiedzieć jedną w 100% prawdziwą, najbardziej krindżową historię z dzieciństwa bez żadnego ucinania.',
+      'Przegryw pozwala reszcie ekipy wymyślić mu oficjalny „tytuł archiwalny” na resztę wieczoru.'
+    ];
+
+    const FINAL_VERDICTS_PARTY = [
+      'WYROK IMPREZOWY: Przegryw bierze szota / duży łyk ulubionego napoju i pokazuje najstarsze zdjęcie ze swojej galerii (z pominięciem czarnej listy).',
+      'WYROK IMPREZOWY: Cała ekipa wybiera dla przegranego jeden utwór z lat szkolnych — przegrany pije kolejkę za każdy refren albo robi wyzwanie grupy.',
+      'WYROK IMPREZOWY: Przegryw wznosi toast za „Stare Śmieci”, pije kolejkę i wykonuje jedno finałowe wyzwanie wybrane przez większość.'
+    ];
+
+    const CATEGORY_META = {
+      WYKOPALISKA: {
+        name: 'WYKOPALISKA',
+        icon: '🔍',
+        borderClass: 'border-cyber/55',
+        pillClass: 'bg-cyber/15 text-cyber border-cyber/35',
+        hint: 'Odkop dowód z galerii, historii lub notatek. Zrób na bogato albo pijesz!'
+      },
+      BLEF: {
+        name: 'BLEF Z PODWÓRKA',
+        icon: '🎭',
+        borderClass: 'border-acid/55',
+        pillClass: 'bg-acid/15 text-acid border-acid/35',
+        hint: 'Opowiedz historię (prawda lub kłamstwo). Wkręć grupę albo zgarnij punkt!'
+      },
+      CZAS_PRZESZLY: {
+        name: 'CZAS PRZESZŁY DOKONANY',
+        icon: '📼',
+        borderClass: 'border-amberretro/55',
+        pillClass: 'bg-amberretro/15 text-amberretro border-amberretro/35',
+        hint: 'Wykonaj wyzwanie retro na bogato — inaczej reszta uzna to za ściemę!'
+      },
+      CZARNA_SKRZYNKA: {
+        name: 'CZARNA SKRZYNKA',
+        icon: '🗳️',
+        borderClass: 'border-crimson/60',
+        pillClass: 'bg-crimson/15 text-crimson border-crimson/40',
+        hint: 'Tajne głosowanie całej ekipy: kto najbardziej pasuje do opisu?'
+      }
+    };
+
+    const AVATAR_COLORS = [
+      'bg-acid text-void',
+      'bg-cyber text-void',
+      'bg-crimson text-white',
+      'bg-amberretro text-void',
+      'bg-violetneon text-white'
+    ];
+
+    const STORAGE_KEYS = {
+      STATE: 'stare_smieci_ultimate_state_v2',
+      CUSTOM_CARDS: 'stare_smieci_custom_cards_v2',
+      SOUND: 'stare_smieci_sound_v2',
+      FB_CONFIG: 'stare_smieci_fb_config_v2',
+      CLIENT_ID: 'stare_smieci_client_id_v2'
+    };
+
+    /* =========================================================================
+       3. STAN LOKALNY I MULTIPLAYER
+       ========================================================================= */
+    let customCards = [];
+    let soundEnabled = true;
+    let networkMode = 'offline'; // 'offline' | 'online'
+
+    let fbApp = null;
+    let fbDb = null;
+    let roomRef = null;
+    let activeRoomCode = null;
+    let myClientId = null;
+    let isRoomHost = false;
+    let onlineRoomPlayers = [];
+    let onlineVotesMap = {};
+    let onlineProofDataUrl = null;
+    let lastSyncedPhase = null;
+
+    let state = {
+      players: [],
+      mode: 'chill',
+      shameLimit: 5,
+      noExFilter: false,
+      noFamilyFilter: false,
+      partyMode: false,
+      hotSeatMode: false,
+      round: 1,
+      curatorIndex: 0,
+      currentCard: null,
+      usedCardIds: [],
+      activeModifier: null,
+      duelOfferedPairKey: null,
+      inProgress: false
+    };
+
+    let timerDuration = 30;
+    let timerSeconds = 30;
+    let timerInterval = null;
+    let timerRunning = false;
+
+    const HOTSEAT_LIMIT = 20;
+    let hotSeatSeconds = HOTSEAT_LIMIT;
+    let hotSeatInterval = null;
+
+    let localPhotoDataUrl = null;
+    let currentStoryStamp = 'NONE';
+    let editingNicknamePlayerId = null;
+
+    let voteSession = {
+      active: false,
+      voterIndex: 0,
+      votes: {},
+      hasVotedOnline: false
+    };
+
+    let duelState = {
+      p1Id: null,
+      p2Id: null,
+      topic: ''
+    };
+
+    /* =========================================================================
+       4. FIREBASE REALTIME DATABASE — INICJALIZACJA I SYNCHRONIZACJA POKOJU
+       ========================================================================= */
+    function getOrCreateClientId() {
+      try {
+        let id = localStorage.getItem(STORAGE_KEYS.CLIENT_ID);
+        if (!id) {
+          id = 'u_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+          localStorage.setItem(STORAGE_KEYS.CLIENT_ID, id);
+        }
+        return id;
+      } catch (e) {
+        return 'u_' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function getActiveFirebaseConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.apiKey && parsed.databaseURL) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+
+    function initFirebaseRealtime() {
+      const dot = document.getElementById('fb-status-dot');
+      const txt = document.getElementById('fb-status-text');
+      const cfg = getActiveFirebaseConfig();
+
+      if (!window.firebase || !cfg || !cfg.databaseURL) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-crimson';
+        txt.textContent = 'Brak konfiguracji FB';
+        return false;
+      }
+
+      try {
+        if (!fbApp) {
+          fbApp = window.firebase.initializeApp(cfg, 'stare_smieci_app');
+        }
+        fbDb = fbApp.database(cfg.databaseURL);
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-acid';
+        txt.textContent = `Połączono: ${cfg.projectId || 'RTDB'}`;
+        return true;
+      } catch (e) {
+        // Jeśli ponowna inicjalizacja w tym samym kontekście
+        try {
+          fbDb = window.firebase.database(cfg.databaseURL);
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-acid';
+          txt.textContent = `Połączono: ${cfg.projectId || 'RTDB'}`;
+          return true;
+        } catch (err) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-crimson';
+          txt.textContent = 'Błąd połączenia FB';
+          return false;
+        }
+      }
+    }
+
+    function openFirebaseConfigModal() {
+      playSfx('click');
+      document.getElementById('fb-config-textarea').value = JSON.stringify(getActiveFirebaseConfig(), null, 2);
+      const modal = document.getElementById('fb-config-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFirebaseConfigModal() {
+      const modal = document.getElementById('fb-config-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetDefaultFirebaseConfig() {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.FB_CONFIG);
+      } catch (e) {}
+      document.getElementById('fb-config-textarea').value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+      initFirebaseRealtime();
+      showToast('Przywrócono domyślną konfigurację projektu');
+    }
+
+    function saveFirebaseConfigFromModal() {
+      const raw = document.getElementById('fb-config-textarea').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.databaseURL) {
+          showToast('JSON musi zawierać "apiKey" i "databaseURL"!');
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(parsed));
+        closeFirebaseConfigModal();
+        initFirebaseRealtime();
+        showToast('Zapisano konfigurację Firebase!');
+      } catch (e) {
+        showToast('Niepoprawny format JSON!');
+      }
+    }
+
+    function switchNetworkMode(mode) {
+      networkMode = mode;
+      playSfx('click');
+
+      const offBtn = document.getElementById('netmode-offline-btn');
+      const onBtn = document.getElementById('netmode-online-btn');
+      const lobbyPanel = document.getElementById('online-lobby-panel');
+      const offlinePlayersPanel = document.getElementById('offline-players-panel');
+
+      if (mode === 'offline') {
+        offBtn.className = 'py-2 px-3 rounded-2xl font-mono text-xs font-black bg-acid text-void transition-all active:scale-95';
+        onBtn.className = 'py-2 px-3 rounded-2xl font-mono text-xs font-bold bg-void text-gray-300 hover:text-white border border-white/10 transition-all active:scale-95';
+        lobbyPanel.classList.add('hidden');
+        offlinePlayersPanel.classList.remove('hidden');
+      } else {
+        onBtn.className = 'py-2 px-3 rounded-2xl font-mono text-xs font-black bg-cyber text-void transition-all active:scale-95';
+        offBtn.className = 'py-2 px-3 rounded-2xl font-mono text-xs font-bold bg-void text-gray-300 hover:text-white border border-white/10 transition-all active:scale-95';
+        lobbyPanel.classList.remove('hidden');
+        offlinePlayersPanel.classList.add('hidden');
+        initFirebaseRealtime();
+      }
+      updateStartButtonLabel();
+    }
+
+    function updateStartButtonLabel() {
+      const btn = document.getElementById('start-game-btn');
+      if (networkMode === 'online') {
+        btn.textContent = isRoomHost
+          ? 'START GRY ONLINE (WSZYSCY) →'
+          : (activeRoomCode ? 'CZEKAJ NA HOSTA LUB START →' : 'NAJPIERW STWÓRZ LUB DOŁĄCZ DO POKOJU');
+      } else {
+        btn.textContent = 'ROZPOCZNIJ ARCHIWIZACJĘ →';
+      }
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    async function createMultiplayerRoom() {
+      const nick = document.getElementById('online-nick-input').value.trim();
+      if (!nick) {
+        showToast('Wpisz swój nick przed utworzeniem pokoju!');
+        return;
+      }
+      if (!initFirebaseRealtime()) return;
+
+      updateSetupOptions();
+      const code = generateRoomCode();
+      const ref = fbDb.ref(`rooms/${code}`);
+
+      const initialPlayer = {
+        id: myClientId,
+        name: nick,
+        score: 0,
+        vetoesLeft: 1,
+        skipsLeft: 2,
+        drinks: 0,
+        bluffsWon: 0,
+        tempTitle: ''
+      };
+
+      try {
+        await ref.set({
+          meta: {
+            createdAt: Date.now(),
+            hostId: myClientId
+          },
+          players: {
+            [myClientId]: initialPlayer
+          },
+          game: {
+            phase: 'lobby',
+            mode: state.mode,
+            shameLimit: state.shameLimit,
+            noExFilter: state.noExFilter,
+            noFamilyFilter: state.noFamilyFilter,
+            partyMode: state.partyMode,
+            hotSeatMode: state.hotSeatMode,
+            round: 1,
+            curatorIndex: 0,
+            currentCard: null,
+            usedCardIds: [],
+            activeModifier: null,
+            loserId: null,
+            verdictText: ''
+          },
+          votes: null,
+          proof: null
+        });
+
+        attachRoomListeners(code, true);
+        playSfx('pass');
+        showToast(`Utworzono pokój ${code}!`);
+      } catch (e) {
+        showToast(`Błąd Firebase: ${e.message || 'sprawdź Rules'}`);
+      }
+    }
+
+    async function joinMultiplayerRoom() {
+      const nick = document.getElementById('online-nick-input').value.trim();
+      const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+      if (!nick) {
+        showToast('Wpisz swój nick, żeby dołączyć!');
+        return;
+      }
+      if (!/^[A-Z0-9]{4,8}$/.test(code)) {
+        showToast('Podaj poprawny 4-znakowy kod pokoju!');
+        return;
+      }
+      if (!initFirebaseRealtime()) return;
+
+      try {
+        const snap = await fbDb.ref(`rooms/${code}`).once('value');
+        if (!snap.exists()) {
+          showToast(`Pokój ${code} nie istnieje!`);
+          return;
+        }
+        const roomData = snap.val();
+        const hostId = roomData.meta?.hostId || null;
+
+        await fbDb.ref(`rooms/${code}/players/${myClientId}`).set({
+          id: myClientId,
+          name: nick,
+          score: 0,
+          vetoesLeft: 1,
+          skipsLeft: 2,
+          drinks: 0,
+          bluffsWon: 0,
+          tempTitle: ''
+        });
+
+        attachRoomListeners(code, hostId === myClientId);
+        playSfx('pass');
+        showToast(`Dołączono do pokoju ${code}!`);
+      } catch (e) {
+        showToast(`Błąd dołączania: ${e.message || 'sprawdź Rules'}`);
+      }
+    }
+
+    function attachRoomListeners(code, hostFlag) {
+      if (roomRef) {
+        roomRef.off();
+      }
+      activeRoomCode = code;
+      isRoomHost = !!hostFlag;
+      roomRef = fbDb.ref(`rooms/${code}`);
+
+      document.getElementById('room-join-create-box').classList.add('hidden');
+      document.getElementById('active-room-box').classList.remove('hidden');
+      document.getElementById('active-room-code-display').textContent = code;
+
+      const chip = document.getElementById('online-room-chip');
+      chip.textContent = `🌐 ${code}`;
+      chip.classList.remove('hidden');
+
+      updateStartButtonLabel();
+
+      roomRef.on('value', (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.val();
+
+        const rawPlayers = data.players ? Object.values(data.players) : [];
+        // Zachowaj stabilną kolejność po id/kolejności dołączenia
+        onlineRoomPlayers = rawPlayers;
+        isRoomHost = data.meta?.hostId === myClientId;
+        updateStartButtonLabel();
+
+        document.getElementById('online-room-players-list').innerHTML = onlineRoomPlayers.map(p => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-surface border border-white/15 text-xs font-bold text-white">
+            <span>${escapeHtml(p.name)}</span>
+            ${p.id === data.meta?.hostId ? '<span class="text-[9px] font-mono text-acid">[HOST]</span>' : ''}
+          </span>
+        `).join('');
+
+        onlineVotesMap = data.votes || {};
+        onlineProofDataUrl = data.proof || null;
+
+        if (onlineProofDataUrl) {
+          document.getElementById('evidence-img').src = onlineProofDataUrl;
+          document.getElementById('evidence-preview-box').classList.remove('hidden');
+        } else if (networkMode === 'online' && !localPhotoDataUrl) {
+          document.getElementById('evidence-preview-box').classList.add('hidden');
+        }
+
+        const g = data.game || {};
+        state.mode = g.mode || state.mode;
+        state.shameLimit = g.shameLimit || state.shameLimit;
+        state.noExFilter = !!g.noExFilter;
+        state.noFamilyFilter = !!g.noFamilyFilter;
+        state.partyMode = !!g.partyMode;
+        state.hotSeatMode = !!g.hotSeatMode;
+        state.round = g.round || 1;
+        state.curatorIndex = g.curatorIndex || 0;
+        state.usedCardIds = Array.isArray(g.usedCardIds) ? g.usedCardIds : [];
+        state.activeModifier = g.activeModifier || null;
+        state.players = onlineRoomPlayers.length > 0 ? onlineRoomPlayers : state.players;
+
+        syncSetupControlsFromState();
+
+        if (g.phase === 'playing' && g.currentCard) {
+          const cardChanged = !state.currentCard || state.currentCard.id !== g.currentCard.id || state.round !== lastSyncedPhase?.round;
+          state.currentCard = g.currentCard;
+          state.inProgress = true;
+          showScreen('game');
+          renderScoreboard();
+          renderModifierBanner();
+          renderCuratorHeader();
+          renderCard(state.currentCard, cardChanged);
+          updateOnlineVoteCounter();
+          if (cardChanged) {
+            startHotSeatTimerIfEnabled();
+          }
+          lastSyncedPhase = { phase: 'playing', round: state.round, cardId: g.currentCard.id };
+        } else if (g.phase === 'gameover') {
+          stopHotSeatTimer();
+          state.inProgress = false;
+          const loser = state.players.find(p => p.id === g.loserId) || state.players[0];
+          lastVerdict = g.verdictText || FINAL_VERDICTS_CHILL[0];
+          renderGameOverUI(loser);
+        } else {
+          lastSyncedPhase = { phase: 'lobby' };
+        }
+      });
+    }
+
+    function leaveMultiplayerRoom() {
+      if (roomRef && myClientId) {
+        roomRef.child(`players/${myClientId}`).remove().catch(() => {});
+        roomRef.off();
+      }
+      roomRef = null;
+      activeRoomCode = null;
+      isRoomHost = false;
+      onlineRoomPlayers = [];
+      onlineVotesMap = {};
+      onlineProofDataUrl = null;
+
+      document.getElementById('room-join-create-box').classList.remove('hidden');
+      document.getElementById('active-room-box').classList.add('hidden');
+      document.getElementById('online-room-chip').classList.add('hidden');
+      updateStartButtonLabel();
+      showToast('Opuszczono pokój online');
+    }
+
+    function copyRoomInviteLink() {
+      if (!activeRoomCode) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', activeRoomCode);
+      const inviteUrl = url.toString();
+
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = inviteUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        playSfx('pass');
+        showToast(`Skopiowano link dla pokoju ${activeRoomCode}!`);
+      } catch (e) {
+        showToast(`Kod pokoju: ${activeRoomCode}`);
+      }
+    }
+
+    async function pushOnlineGameSync(phaseOverride = null, extraGameFields = {}) {
+      if (networkMode !== 'online' || !roomRef) return;
+      const playersObj = {};
+      state.players.forEach(p => {
+        playersObj[p.id] = p;
+      });
+
+      try {
+        await roomRef.child('players').set(playersObj);
+        await roomRef.child('game').set({
+          phase: phaseOverride || (state.inProgress ? 'playing' : 'lobby'),
+          mode: state.mode,
+          shameLimit: state.shameLimit,
+          noExFilter: state.noExFilter,
+          noFamilyFilter: state.noFamilyFilter,
+          partyMode: state.partyMode,
+          hotSeatMode: state.hotSeatMode,
+          round: state.round,
+          curatorIndex: state.curatorIndex,
+          currentCard: state.currentCard,
+          usedCardIds: state.usedCardIds,
+          activeModifier: state.activeModifier,
+          ...extraGameFields
+        });
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       5. ZAPIS LOKALNY (OFFLINE) I POWIADOMIENIA
+       ========================================================================= */
+    function saveGameState() {
+      if (networkMode === 'online') {
+        pushOnlineGameSync();
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(state));
+        updateResumeButtonVisibility();
+      } catch (e) {}
+    }
+
+    function loadSavedStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.STATE);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.players) && parsed.players.length >= 2 && parsed.inProgress) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function clearSavedState() {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.STATE);
+        updateResumeButtonVisibility();
+      } catch (e) {}
+    }
+
+    function updateResumeButtonVisibility() {
+      const btn = document.getElementById('btn-resume-save');
+      const saved = loadSavedStateFromStorage();
+      const onSetup = !document.getElementById('screen-setup').classList.contains('hidden');
+      if (saved && onSetup && networkMode === 'offline') {
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
+    }
+
+    function resumeSavedGame() {
+      const saved = loadSavedStateFromStorage();
+      if (!saved) return;
+      state = { ...state, ...saved };
+      syncSetupControlsFromState();
+      playSfx('click');
+      showToast(`Wznowiono grę (Runda ${state.round})`);
+      showScreen('game');
+      renderScoreboard();
+      renderModifierBanner();
+      renderCuratorHeader();
+      if (state.currentCard) {
+        renderCard(state.currentCard, false);
+        startHotSeatTimerIfEnabled();
+      } else {
+        drawNextCard();
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const textEl = document.getElementById('toast-text');
+      textEl.textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', '-translate-y-4');
+      }, 2700);
+    }
+
+    function showScreen(screenName) {
+      ['setup', 'game', 'gameover'].forEach(s => {
+        const el = document.getElementById(`screen-${s}`);
+        if (s === screenName) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      updateResumeButtonVisibility();
+    }
+
+    function openRulesModal() {
+      playSfx('click');
+      const modal = document.getElementById('rules-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRulesModal() {
+      playSfx('click');
+      const modal = document.getElementById('rules-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       6. AUDIO SYNTHESIZER (WEB AUDIO API) + WIBRACJE
+       ========================================================================= */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function vibrateDevice(pattern) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (e) {}
+    }
+
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      try {
+        const now = ctx.currentTime;
+        if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(640, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.055);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } else if (type === 'card') {
+          const osc = ctx.createOscillator();
+          const oGain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+          oGain.gain.setValueAtTime(0.08, now);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(oGain);
+          oGain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (type === 'tick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(920, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === 'alarm') {
+          [520, 390, 520, 290].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.09);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.1);
+          });
+        } else if (type === 'shame') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.linearRampToValueAtTime(125, now + 0.28);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.31);
+        } else if (type === 'pass') {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+            gain.gain.setValueAtTime(0.08, now + idx * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.11);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.12);
+          });
+        } else if (type === 'modifier') {
+          [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.055, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.08);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.09);
+          });
+        } else if (type === 'gameover') {
+          const notes = [
+            { f: 587.33, t: 0.0, d: 0.16 },
+            { f: 880.00, t: 0.14, d: 0.18 },
+            { f: 783.99, t: 0.30, d: 0.16 },
+            { f: 659.25, t: 0.46, d: 0.16 },
+            { f: 440.00, t: 0.62, d: 0.42 }
+          ];
+          notes.forEach(n => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.f, now + n.t);
+            gain.gain.setValueAtTime(0.12, now + n.t);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.t);
+            osc.stop(now + n.t + n.d + 0.02);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      try {
+        localStorage.setItem(STORAGE_KEYS.SOUND, JSON.stringify(soundEnabled));
+      } catch (e) {}
+      renderSoundButton();
+      if (soundEnabled) playSfx('click');
+    }
+
+    function renderSoundButton() {
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = soundEnabled ? 'ON' : 'OFF';
+    }
+
+    /* =========================================================================
+       7. EKRAN STARTOWY I WŁASNE KARTY
+       ========================================================================= */
+    function createPlayerObject(name) {
+      return {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        score: 0,
+        vetoesLeft: 1,
+        skipsLeft: 2,
+        drinks: 0,
+        bluffsWon: 0,
+        tempTitle: ''
+      };
+    }
+
+    function addPlayer(name) {
+      const cleaned = name.trim().replace(/\s+/g, ' ');
+      if (!cleaned) {
+        showToast('Wpisz imię lub ksywę gracza!');
+        return;
+      }
+      if (state.players.length >= 12) {
+        showToast('Maksymalnie 12 graczy w jednej sesji.');
+        return;
+      }
+      if (state.players.some(p => p.name.toLowerCase() === cleaned.toLowerCase())) {
+        showToast('Taka ksywa już jest na liście!');
+        return;
+      }
+
+      state.players.push(createPlayerObject(cleaned));
+      playSfx('click');
+      renderPlayersSetup();
+    }
+
+    function removePlayer(id) {
+      state.players = state.players.filter(p => p.id !== id);
+      playSfx('click');
+      renderPlayersSetup();
+    }
+
+    function clearAllPlayers() {
+      state.players = [];
+      playSfx('click');
+      renderPlayersSetup();
+    }
+
+    function addPresetGroup() {
+      ['Kuba', 'Zuzia', 'Mati', 'Ola'].forEach(name => {
+        if (state.players.length < 12 && !state.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+          state.players.push(createPlayerObject(name));
+        }
+      });
+      playSfx('click');
+      renderPlayersSetup();
+      showToast('Dodano ekipę (4 osoby)');
+    }
+
+    function renderPlayersSetup() {
+      const container = document.getElementById('players-list');
+      const badge = document.getElementById('player-count-badge');
+      badge.textContent = `${state.players.length} ${state.players.length === 1 ? 'gracz' : 'graczy'}`;
+
+      if (state.players.length === 0) {
+        container.innerHTML = `<span class="text-xs text-gray-500 italic">Dodaj co najmniej 2 osoby, aby wystartować.</span>`;
+        return;
+      }
+
+      container.innerHTML = state.players.map((p, idx) => `
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-2xl bg-void border border-white/15 text-xs font-bold text-white">
+          <span class="w-2 h-2 rounded-full ${idx % 2 === 0 ? 'bg-acid' : 'bg-cyber'}"></span>
+          ${escapeHtml(p.name)}
+          <button
+            type="button"
+            onclick="removePlayer('${p.id}')"
+            class="text-gray-400 hover:text-crimson font-mono ml-0.5 leading-none">
+            ✕
+          </button>
+        </span>
+      `).join('');
+    }
+
+    function selectMode(mode) {
+      state.mode = mode;
+      playSfx('click');
+      syncSetupControlsFromState();
+      if (networkMode === 'online' && roomRef && isRoomHost) {
+        roomRef.child('game/mode').set(mode).catch(() => {});
+      }
+    }
+
+    function selectLimit(limit) {
+      state.shameLimit = limit;
+      playSfx('click');
+      syncSetupControlsFromState();
+      if (networkMode === 'online' && roomRef && isRoomHost) {
+        roomRef.child('game/shameLimit').set(limit).catch(() => {});
+      }
+    }
+
+    function updateSetupOptions() {
+      state.noExFilter = document.getElementById('filter-no-ex').checked;
+      state.noFamilyFilter = document.getElementById('filter-no-family').checked;
+      state.partyMode = document.getElementById('party-mode-toggle').checked;
+      state.hotSeatMode = document.getElementById('hotseat-mode-toggle').checked;
+      playSfx('click');
+      if (networkMode === 'online' && roomRef && isRoomHost) {
+        roomRef.child('game').update({
+          noExFilter: state.noExFilter,
+          noFamilyFilter: state.noFamilyFilter,
+          partyMode: state.partyMode,
+          hotSeatMode: state.hotSeatMode
+        }).catch(() => {});
+      }
+    }
+
+    function syncSetupControlsFromState() {
+      const chillBtn = document.getElementById('mode-chill');
+      const hardBtn = document.getElementById('mode-hardcore');
+
+      if (state.mode === 'chill') {
+        chillBtn.className = 'mode-btn text-left p-2.5 rounded-2xl border-2 border-cyber bg-cyber/10 transition-all active:scale-[0.98]';
+        hardBtn.className = 'mode-btn text-left p-2.5 rounded-2xl border-2 border-white/10 bg-void/60 hover:border-white/25 transition-all active:scale-[0.98]';
+      } else {
+        hardBtn.className = 'mode-btn text-left p-2.5 rounded-2xl border-2 border-crimson bg-crimson/10 transition-all active:scale-[0.98]';
+        chillBtn.className = 'mode-btn text-left p-2.5 rounded-2xl border-2 border-white/10 bg-void/60 hover:border-white/25 transition-all active:scale-[0.98]';
+      }
+
+      [3, 5, 7].forEach(num => {
+        const btn = document.getElementById(`limit-${num}`);
+        if (state.shameLimit === num) {
+          btn.className = 'limit-btn py-1.5 rounded-2xl font-mono font-bold text-xs border-2 border-acid bg-acid/15 text-acid transition-all';
+        } else {
+          btn.className = 'limit-btn py-1.5 rounded-2xl font-mono font-bold text-xs border border-white/15 bg-void text-gray-400 transition-all';
+        }
+      });
+
+      document.getElementById('filter-no-ex').checked = !!state.noExFilter;
+      document.getElementById('filter-no-family').checked = !!state.noFamilyFilter;
+      document.getElementById('party-mode-toggle').checked = !!state.partyMode;
+      document.getElementById('hotseat-mode-toggle').checked = !!state.hotSeatMode;
+    }
+
+    function loadCustomCards() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_CARDS);
+        customCards = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(customCards)) customCards = [];
+      } catch (e) {
+        customCards = [];
+      }
+      updateCustomCardsCounters();
+    }
+
+    function saveCustomCards() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_CARDS, JSON.stringify(customCards));
+      } catch (e) {}
+      updateCustomCardsCounters();
+      renderCustomCardsList();
+    }
+
+    function updateCustomCardsCounters() {
+      document.getElementById('custom-cards-counter').textContent = customCards.length;
+      document.getElementById('modal-custom-count').textContent = customCards.length;
+    }
+
+    function openCustomCardsModal() {
+      playSfx('click');
+      renderCustomCardsList();
+      const modal = document.getElementById('custom-cards-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomCardsModal() {
+      playSfx('click');
+      const modal = document.getElementById('custom-cards-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function deleteCustomCard(id) {
+      customCards = customCards.filter(c => c.id !== id);
+      playSfx('click');
+      saveCustomCards();
+      showToast('Usunięto własną kartę');
+    }
+
+    function renderCustomCardsList() {
+      const list = document.getElementById('custom-cards-list');
+      if (customCards.length === 0) {
+        list.innerHTML = `<p class="text-xs text-gray-500 italic py-2">Brak własnych kart. Dopisz coś od swojej ekipy!</p>`;
+        return;
+      }
+
+      list.innerHTML = customCards.map(c => {
+        const meta = CATEGORY_META[c.cat] || CATEGORY_META.WYKOPALISKA;
+        const tagsLabel = (c.tags && c.tags.length) ? ` • [${c.tags.join(', ')}]` : '';
+        return `
+          <div class="bg-void border border-white/10 rounded-2xl p-3 flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/10 text-gray-200">${meta.icon} ${meta.name}</span>
+                <span class="text-[10px] font-mono uppercase ${c.mode === 'hardcore' ? 'text-crimson' : 'text-cyber'}">${c.mode}</span>
+                <span class="text-[10px] font-mono text-violetneon">${escapeHtml(tagsLabel)}</span>
+              </div>
+              <p class="text-xs text-white leading-snug break-words">${escapeHtml(c.text)}</p>
+            </div>
+            <button type="button" onclick="deleteCustomCard('${c.id}')" class="text-gray-500 hover:text-crimson font-mono text-xs px-2 py-1 rounded-lg">
+              ✕
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       8. SZAFA Z KSYWAMI / HOT SEAT / SILNIK RUNDY
+       ========================================================================= */
+    function openNicknameModal(playerId) {
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      editingNicknamePlayerId = playerId;
+      playSfx('click');
+
+      document.getElementById('nick-modal-player-name').textContent = player.name;
+      document.getElementById('custom-title-input').value = player.tempTitle || '';
+
+      const grid = document.getElementById('preset-titles-grid');
+      grid.innerHTML = PRESET_TEMP_TITLES.map(title => {
+        const active = player.tempTitle === title;
+        return `
+          <button
+            type="button"
+            onclick="assignTempTitle('${escapeHtml(title)}')"
+            class="px-2.5 py-1.5 rounded-xl font-mono text-[11px] font-bold border transition-all active:scale-95 ${active ? 'bg-violetneon text-void border-violetneon' : 'bg-void border-white/15 text-gray-200 hover:border-violetneon/60'}">
+            🏷️ ${escapeHtml(title)}
+          </button>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('nickname-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNicknameModal() {
+      const modal = document.getElementById('nickname-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingNicknamePlayerId = null;
+    }
+
+    function assignTempTitle(titleText) {
+      const player = state.players.find(p => p.id === editingNicknamePlayerId);
+      if (!player) return;
+      player.tempTitle = titleText.trim();
+      playSfx('pass');
+      renderScoreboard();
+      renderCuratorHeader();
+      saveGameState();
+      showToast(`Nadano tytuł „${player.tempTitle}” dla ${player.name}`);
+      closeNicknameModal();
+    }
+
+    function clearPlayerTempTitle() {
+      const player = state.players.find(p => p.id === editingNicknamePlayerId);
+      if (!player) return;
+      player.tempTitle = '';
+      playSfx('click');
+      renderScoreboard();
+      renderCuratorHeader();
+      saveGameState();
+      showToast(`Usunięto tytuł tymczasowy (${player.name})`);
+      closeNicknameModal();
+    }
+
+    function stopHotSeatTimer() {
+      clearInterval(hotSeatInterval);
+      hotSeatInterval = null;
+    }
+
+    function startHotSeatTimerIfEnabled() {
+      stopHotSeatTimer();
+      const wrap = document.getElementById('hotseat-bar-wrap');
+      if (!state.hotSeatMode || !state.inProgress) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      hotSeatSeconds = HOTSEAT_LIMIT;
+      updateHotSeatUI();
+
+      hotSeatInterval = setInterval(() => {
+        if (voteSession.active) return;
+
+        hotSeatSeconds -= 1;
+        updateHotSeatUI();
+
+        if (hotSeatSeconds <= 5 && hotSeatSeconds > 0) {
+          playSfx('tick');
+          vibrateDevice(30);
+        }
+
+        if (hotSeatSeconds <= 0) {
+          stopHotSeatTimer();
+          playSfx('alarm');
+          vibrateDevice([140, 60, 140]);
+          const curator = state.players[state.curatorIndex];
+          if (curator) {
+            if (state.partyMode) curator.drinks = (curator.drinks || 0) + 1;
+            applyPointsToPlayer(curator.id, 1, `⚡ HOT SEAT KONIEC CZASU (${curator.name})`);
+          }
+        }
+      }, 1000);
+    }
+
+    function updateHotSeatUI() {
+      const label = document.getElementById('hotseat-seconds-label');
+      const fill = document.getElementById('hotseat-progress-fill');
+      label.textContent = `${Math.max(0, hotSeatSeconds)}s`;
+      const pct = Math.max(0, (hotSeatSeconds / HOTSEAT_LIMIT) * 100);
+      fill.style.width = `${pct}%`;
+    }
+
+    function startGame() {
+      if (networkMode === 'online') {
+        if (!activeRoomCode) {
+          showToast('Najpierw stwórz pokój lub dołącz do istniejącego!');
+          return;
+        }
+        if (onlineRoomPlayers.length < 2) {
+          showToast('Poczekaj na co najmniej 2 graczy w pokoju!');
+          return;
+        }
+        updateSetupOptions();
+        state.players = onlineRoomPlayers.map(p => ({
+          ...p,
+          score: 0,
+          vetoesLeft: 1,
+          skipsLeft: 2,
+          drinks: 0,
+          bluffsWon: 0,
+          tempTitle: p.tempTitle || ''
+        }));
+        state.round = 1;
+        state.curatorIndex = 0;
+        state.usedCardIds = [];
+        state.activeModifier = null;
+        state.inProgress = true;
+        clearLocalPhoto();
+        if (roomRef) {
+          roomRef.child('votes').remove().catch(() => {});
+          roomRef.child('proof').remove().catch(() => {});
+        }
+        const firstCard = pickNextCardObject();
+        state.currentCard = firstCard;
+        if (firstCard) state.usedCardIds.push(firstCard.id);
+        pushOnlineGameSync('playing', { loserId: null, verdictText: '' });
+        playSfx('pass');
+        showScreen('game');
+        renderScoreboard();
+        renderModifierBanner();
+        renderCuratorHeader();
+        if (state.currentCard) renderCard(state.currentCard, true);
+        startHotSeatTimerIfEnabled();
+        return;
+      }
+
+      if (state.players.length < 2) {
+        showToast('Dodaj co najmniej 2 graczy, żeby zacząć!');
+        playSfx('shame');
+        return;
+      }
+
+      updateSetupOptions();
+
+      state.players = state.players.map((p, i) => ({
+        id: p.id || ('p_' + i),
+        name: p.name,
+        score: 0,
+        vetoesLeft: 1,
+        skipsLeft: 2,
+        drinks: 0,
+        bluffsWon: 0,
+        tempTitle: ''
+      }));
+
+      state.round = 1;
+      state.curatorIndex = 0;
+      state.usedCardIds = [];
+      state.currentCard = null;
+      state.activeModifier = null;
+      state.duelOfferedPairKey = null;
+      state.inProgress = true;
+
+      clearLocalPhoto();
+      resetTimer();
+      saveGameState();
+
+      playSfx('pass');
+      vibrateDevice(50);
+      showScreen('game');
+      renderScoreboard();
+      renderModifierBanner();
+      renderCuratorHeader();
+      drawNextCard();
+    }
+
+    function getEligibleCardsPool() {
+      const all = [...CARDS_DB, ...customCards];
+      return all.filter(card => {
+        const modeMatch = state.mode === 'hardcore' ? true : card.mode === 'chill';
+        if (!modeMatch) return false;
+        const tags = Array.isArray(card.tags) ? card.tags : [];
+        if (state.noExFilter && tags.includes('ex')) return false;
+        if (state.noFamilyFilter && tags.includes('family')) return false;
+        return true;
+      });
+    }
+
+    function pickNextCardObject() {
+      const pool = getEligibleCardsPool();
+      if (pool.length === 0) {
+        showToast('Brak kart spełniających filtry! Poluzuj filtry granic.');
+        return null;
+      }
+      let unused = pool.filter(c => !state.usedCardIds.includes(c.id));
+      if (unused.length === 0) {
+        state.usedCardIds = [];
+        unused = pool;
+      }
+      return unused[Math.floor(Math.random() * unused.length)];
+    }
+
+    function maybeTriggerModifier() {
+      if (!state.activeModifier && state.round > 1 && (state.round - 1) % 4 === 0) {
+        const chosen = MODIFIERS_POOL[Math.floor(Math.random() * MODIFIERS_POOL.length)];
+        state.activeModifier = {
+          id: chosen.id,
+          icon: chosen.icon,
+          title: chosen.title,
+          desc: chosen.desc,
+          turnsLeft: chosen.turns
+        };
+        playSfx('modifier');
+        vibrateDevice([60, 40, 60]);
+        showToast(`NOWY WIRUS RUNDY: ${chosen.title}!`);
+      }
+      renderModifierBanner();
+    }
+
+    function tickModifierAfterTurn() {
+      if (!state.activeModifier) return;
+      state.activeModifier.turnsLeft -= 1;
+      if (state.activeModifier.turnsLeft <= 0) {
+        showToast(`Modyfikator „${state.activeModifier.title}” wygasł.`);
+        state.activeModifier = null;
+      }
+      renderModifierBanner();
+    }
+
+    function renderModifierBanner() {
+      const banner = document.getElementById('modifier-banner');
+      if (!state.activeModifier) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      document.getElementById('modifier-icon').textContent = state.activeModifier.icon;
+      document.getElementById('modifier-title').textContent = state.activeModifier.title;
+      document.getElementById('modifier-desc').textContent = state.activeModifier.desc;
+      document.getElementById('modifier-turns-left').textContent = `${state.activeModifier.turnsLeft} ${state.activeModifier.turnsLeft === 1 ? 'TURA' : 'TURY'}`;
+    }
+
+    function drawNextCard() {
+      const nextCard = pickNextCardObject();
+      if (!nextCard) return;
+
+      state.currentCard = nextCard;
+      state.usedCardIds.push(nextCard.id);
+
+      if (networkMode === 'online' && roomRef) {
+        roomRef.child('votes').remove().catch(() => {});
+        roomRef.child('proof').remove().catch(() => {});
+      }
+
+      resetTimer();
+      saveGameState();
+      renderCard(nextCard, true);
+      updateOnlineVoteCounter();
+      startHotSeatTimerIfEnabled();
+    }
+
+    function renderCard(card, animate = true) {
+      const cardEl = document.getElementById('game-card');
+      const meta = CATEGORY_META[card.cat] || CATEGORY_META.WYKOPALISKA;
+
+      cardEl.className = `bg-cardbg border-2 ${meta.borderClass} rounded-3xl p-4 shadow-2xl flex flex-col justify-between min-h-[295px] relative overflow-hidden ${animate ? 'animate-card-3d' : ''}`;
+
+      document.getElementById('card-bg-icon').textContent = meta.icon;
+      document.getElementById('card-category-pill').className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-extrabold uppercase tracking-wider border ${meta.pillClass}`;
+      document.getElementById('card-category-name').textContent = meta.name;
+      document.getElementById('card-category-hint').textContent = meta.hint;
+      document.getElementById('card-id-tag').textContent = `#${card.id}`;
+
+      const customBadge = document.getElementById('card-custom-badge');
+      if (card.isCustom) customBadge.classList.remove('hidden');
+      else customBadge.classList.add('hidden');
+
+      let promptDisplay = card.text;
+      if (state.activeModifier && state.activeModifier.id === 'MOD_SWAP_PHONE' && card.cat === 'WYKOPALISKA' && state.players.length > 0) {
+        const leftIdx = (state.curatorIndex - 1 + state.players.length) % state.players.length;
+        const leftPlayer = state.players[leftIdx];
+        promptDisplay += ` [🔄 ZAMIANA TELEFONÓW: użyj telefonu gracza ${leftPlayer.name}!]`;
+      }
+
+      document.getElementById('card-prompt-text').textContent = promptDisplay;
+
+      const voteCta = document.getElementById('secret-vote-cta');
+      if (card.cat === 'CZARNA_SKRZYNKA') voteCta.classList.remove('hidden');
+      else voteCta.classList.add('hidden');
+
+      const richTitle = document.getElementById('btn-rich-pass-title');
+      const richSub = document.getElementById('btn-rich-pass-sub');
+      const weakTitle = document.getElementById('btn-weak-fail-title');
+      const weakSub = document.getElementById('btn-weak-fail-sub');
+
+      if (card.cat === 'BLEF') {
+        richTitle.textContent = '🎭 Wkręciłeś ich!';
+        richSub.textContent = 'Rozdaj +1 pkt komuś';
+        weakTitle.textContent = '🕵️ Złapali Cię!';
+        weakSub.textContent = '+1 pkt Wstydu dla Ciebie';
+      } else {
+        richTitle.textContent = '🔥 Zaliczone na bogato';
+        richSub.textContent = 'Rozdaj +1 pkt komuś';
+        weakTitle.textContent = '🤡 Ściema / Słabo';
+        weakSub.textContent = '+1 pkt Wstydu dla Ciebie';
+      }
+
+      playSfx('card');
+    }
+
+    function handleRichPass() {
+      const curator = state.players[state.curatorIndex];
+      if (curator && state.currentCard && state.currentCard.cat === 'BLEF') {
+        curator.bluffsWon = (curator.bluffsWon || 0) + 1;
+      }
+      playSfx('pass');
+      openAssignModal();
+    }
+
+    function handleWeakFail() {
+      const curator = state.players[state.curatorIndex];
+      if (!curator) return;
+      playSfx('shame');
+      vibrateDevice([70, 40, 70]);
+      applyPointsToPlayer(curator.id, 1, `Ściema / słabe wykonanie (${curator.name})`);
+    }
+
+    function handleDrinkAction() {
+      const curator = state.players[state.curatorIndex];
+      if (!curator) return;
+      curator.drinks = (curator.drinks || 0) + 1;
+      playSfx('shame');
+      vibrateDevice([65, 35, 65]);
+      applyPointsToPlayer(curator.id, 1, `🍻 ${curator.name} PIJE kolejkę`);
+    }
+
+    function handleSkipAction() {
+      const curator = state.players[state.curatorIndex];
+      if (!curator) return;
+      if ((curator.skipsLeft || 0) <= 0) {
+        showToast(`${curator.name} wykorzystał/a już wszystkie SKIP-y!`);
+        playSfx('shame');
+        return;
+      }
+      curator.skipsLeft -= 1;
+      playSfx('click');
+      vibrateDevice(30);
+      renderScoreboard();
+      renderCuratorHeader();
+      saveGameState();
+      showToast(`⏭️ ${curator.name} używa SKIP (zostało: ${curator.skipsLeft})`);
+      drawNextCard();
+    }
+
+    function resolveNeutralPass() {
+      const curator = state.players[state.curatorIndex];
+      playSfx('pass');
+      vibrateDevice(30);
+      showToast(`Zaliczone! ${curator ? curator.name : ''} przechodzi dalej (0 pkt).`);
+      advanceTurn();
+    }
+
+    function useVetoToken() {
+      const curator = state.players[state.curatorIndex];
+      if (!curator) return;
+      if (curator.vetoesLeft <= 0) {
+        showToast(`${curator.name} nie ma już żetonu VETO!`);
+        playSfx('shame');
+        return;
+      }
+
+      curator.vetoesLeft -= 1;
+      let penalty = 1;
+      if (state.activeModifier && state.activeModifier.id === 'MOD_AUDIT') {
+        penalty += 1;
+      }
+
+      const cardEl = document.getElementById('game-card');
+      cardEl.classList.add('animate-burn');
+      playSfx('shame');
+      vibrateDevice([90, 50, 90]);
+
+      setTimeout(() => {
+        cardEl.classList.remove('animate-burn');
+        applyPointsToPlayer(curator.id, penalty, `🔥 ${curator.name} spalił/a kartę`);
+      }, 620);
+    }
+
+    function applyPointsToPlayer(playerId, basePoints, labelMsg) {
+      stopHotSeatTimer();
+      const target = state.players.find(p => p.id === playerId);
+      if (!target) return;
+
+      let finalPts = basePoints;
+      if (state.activeModifier && state.activeModifier.id === 'MOD_2X') {
+        finalPts *= 2;
+      }
+
+      target.score += finalPts;
+      if (state.partyMode && !labelMsg.includes('PIJE')) {
+        target.drinks = (target.drinks || 0) + finalPts;
+      }
+
+      const partyNote = state.partyMode ? ` (+${finalPts} kolejka/łyk)` : '';
+      showToast(`${labelMsg}: +${finalPts} pkt${partyNote}`);
+
+      renderScoreboard();
+      saveGameState();
+
+      if (target.score >= state.shameLimit) {
+        setTimeout(() => finishGame(target), 450);
+        return;
+      }
+
+      advanceTurn();
+      checkAutoDuelCondition();
+    }
+
+    function advanceTurn() {
+      stopHotSeatTimer();
+      state.round += 1;
+      state.curatorIndex = (state.curatorIndex + 1) % Math.max(1, state.players.length);
+      tickModifierAfterTurn();
+      maybeTriggerModifier();
+      renderScoreboard();
+      renderCuratorHeader();
+      saveGameState();
+      drawNextCard();
+    }
+
+    function renderScoreboard() {
+      const strip = document.getElementById('scoreboard-strip');
+      document.getElementById('round-number').textContent = String(state.round).padStart(2, '0');
+
+      const modeBadge = document.getElementById('game-mode-badge');
+      modeBadge.textContent = state.mode === 'hardcore' ? 'HARDCORE' : 'CHILL';
+      modeBadge.className = state.mode === 'hardcore'
+        ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-crimson/20 text-crimson uppercase'
+        : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-cyber/20 text-cyber uppercase';
+
+      const partyBadge = document.getElementById('party-badge');
+      if (state.partyMode) partyBadge.classList.remove('hidden');
+      else partyBadge.classList.add('hidden');
+
+      const hsBadge = document.getElementById('hotseat-badge');
+      if (state.hotSeatMode) hsBadge.classList.remove('hidden');
+      else hsBadge.classList.add('hidden');
+
+      strip.innerHTML = state.players.map((p, idx) => {
+        const isCurator = idx === state.curatorIndex;
+        const danger = p.score >= state.shameLimit - 1;
+        return `
+          <button
+            type="button"
+            onclick="openNicknameModal('${p.id}')"
+            class="shrink-0 text-left rounded-2xl px-3 py-1.5 border transition-all active:scale-95 ${isCurator ? 'bg-acid/15 border-acid text-white' : (danger ? 'bg-crimson/15 border-crimson/50 text-white' : 'bg-surface border-white/10 text-gray-300')}">
+            <div class="text-xs font-bold leading-tight flex items-center gap-1">
+              <span>${escapeHtml(p.name)}</span>
+              ${p.vetoesLeft > 0 ? '<span class="text-[10px]">🔥</span>' : ''}
+            </div>
+            ${p.tempTitle ? `<div class="text-[9px] font-mono text-violetneon font-bold truncate max-w-[110px]">🏷️ ${escapeHtml(p.tempTitle)}</div>` : ''}
+            <div class="text-[10px] font-mono ${danger ? 'text-crimson font-extrabold' : 'text-gray-400'}">
+              ${p.score}/${state.shameLimit} pkt ${p.drinks > 0 ? `• 🍻${p.drinks}` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCuratorHeader() {
+      const curator = state.players[state.curatorIndex];
+      if (!curator) return;
+      const avatar = document.getElementById('active-curator-avatar');
+      avatar.className = `w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${AVATAR_COLORS[state.curatorIndex % AVATAR_COLORS.length]}`;
+      avatar.textContent = curator.name.charAt(0).toUpperCase();
+      document.getElementById('active-curator-name').textContent = curator.name;
+
+      const titleEl = document.getElementById('active-curator-title');
+      if (curator.tempTitle) {
+        titleEl.textContent = `🏷️ ${curator.tempTitle}`;
+        titleEl.classList.remove('hidden');
+      } else {
+        titleEl.classList.add('hidden');
+      }
+
+      const vetoBtn = document.getElementById('veto-btn');
+      vetoBtn.disabled = curator.vetoesLeft <= 0;
+      vetoBtn.className = curator.vetoesLeft > 0
+        ? 'px-2.5 py-2 rounded-xl bg-amberretro/15 hover:bg-amberretro/25 border border-amberretro/50 text-amberretro font-mono text-[10px] font-extrabold active:scale-95 transition-all flex items-center gap-1'
+        : 'px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-gray-600 font-mono text-[10px] font-bold cursor-not-allowed flex items-center gap-1';
+      vetoBtn.innerHTML = `<span>🔥 VETO (${curator.vetoesLeft})</span>`;
+
+      const skipsLeft = curator.skipsLeft ?? 0;
+      const skipBtn = document.getElementById('btn-skip-card');
+      skipBtn.disabled = skipsLeft <= 0;
+      skipBtn.className = skipsLeft > 0
+        ? 'py-2 px-2 rounded-2xl bg-cyber/15 hover:bg-cyber/25 border border-cyber/45 text-cyber font-black text-[11px] active:scale-95 transition-all flex flex-col items-center justify-center'
+        : 'py-2 px-2 rounded-2xl bg-white/5 border border-white/10 text-gray-600 font-bold text-[11px] cursor-not-allowed flex flex-col items-center justify-center';
+      document.getElementById('skip-btn-title').textContent = `⏭️ SKIP (${skipsLeft})`;
+    }
+
+    /* =========================================================================
+       9. ROZDANIE PUNKTU, POJEDYNEK 1v1 I TAJNE GŁOSOWANIE (OFFLINE + ONLINE)
+       ========================================================================= */
+    function openAssignModal() {
+      playSfx('click');
+      const curator = state.players[state.curatorIndex];
+      const candidates = state.players.filter(p => !curator || p.id !== curator.id);
+      const targetList = candidates.length > 0 ? candidates : state.players;
+
+      document.getElementById('assign-players-list').innerHTML = targetList.map(p => `
+        <button
+          type="button"
+          onclick="confirmAssignToPlayer('${p.id}')"
+          class="w-full py-3 px-4 rounded-2xl bg-void hover:bg-crimson/20 border border-white/15 hover:border-crimson flex items-center justify-between text-left transition-all active:scale-[0.98]">
+          <div>
+            <span class="font-bold text-sm text-white block">${escapeHtml(p.name)}</span>
+            ${p.tempTitle ? `<span class="text-[10px] font-mono text-violetneon">🏷️ ${escapeHtml(p.tempTitle)}</span>` : ''}
+          </div>
+          <span class="font-mono text-xs text-crimson font-extrabold">+1 PKT (${p.score}/${state.shameLimit})</span>
+        </button>
+      `).join('');
+
+      const modal = document.getElementById('assign-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAssignModal() {
+      const modal = document.getElementById('assign-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmAssignToPlayer(playerId) {
+      closeAssignModal();
+      playSfx('shame');
+      vibrateDevice([65, 35, 65]);
+      const p = state.players.find(x => x.id === playerId);
+      applyPointsToPlayer(playerId, 1, `🔥 Zaliczone na bogato! Punkt leci do: ${p ? p.name : ''}`);
+    }
+
+    function checkAutoDuelCondition() {
+      if (state.players.length < 2 || state.shameLimit < 2) return;
+      const brinkPlayers = state.players.filter(p => p.score === state.shameLimit - 1);
+      if (brinkPlayers.length >= 2) {
+        const pairKey = [brinkPlayers[0].id, brinkPlayers[1].id].sort().join('_') + '_r' + state.round;
+        if (state.duelOfferedPairKey !== pairKey) {
+          state.duelOfferedPairKey = pairKey;
+          saveGameState();
+          openDuelModal(true, brinkPlayers[0].id, brinkPlayers[1].id);
+        }
+      }
+    }
+
+    function openDuelModal(autoTriggered = false, p1Id = null, p2Id = null) {
+      if (state.players.length < 2) return;
+      playSfx('modifier');
+
+      const s1 = document.getElementById('duel-p1-select');
+      const s2 = document.getElementById('duel-p2-select');
+      const optionsHtml = state.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.score} pkt)</option>`).join('');
+      s1.innerHTML = optionsHtml;
+      s2.innerHTML = optionsHtml;
+
+      const curId = state.players[state.curatorIndex]?.id;
+      const nextId = state.players[(state.curatorIndex + 1) % state.players.length]?.id;
+
+      s1.value = p1Id || curId || state.players[0].id;
+      s2.value = (p2Id && p2Id !== s1.value) ? p2Id : (nextId !== s1.value ? nextId : state.players[1].id);
+
+      s1.onchange = syncDuelButtons;
+      s2.onchange = syncDuelButtons;
+
+      randomizeDuelTopic();
+      syncDuelButtons();
+
+      const modal = document.getElementById('duel-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (autoTriggered) {
+        showToast('⚔️ Dwóch graczy na krawędzi — POJEDYNEK 1v1!');
+      }
+    }
+
+    function randomizeDuelTopic() {
+      duelState.topic = DUEL_TOPICS[Math.floor(Math.random() * DUEL_TOPICS.length)];
+      document.getElementById('duel-topic-text').textContent = duelState.topic;
+    }
+
+    function syncDuelButtons() {
+      const p1 = state.players.find(p => p.id === document.getElementById('duel-p1-select').value);
+      const p2 = state.players.find(p => p.id === document.getElementById('duel-p2-select').value);
+      duelState.p1Id = p1 ? p1.id : null;
+      duelState.p2Id = p2 ? p2.id : null;
+      document.getElementById('duel-win-p1-btn').textContent = `Wygrywa ${p1 ? p1.name : 'A'}`;
+      document.getElementById('duel-win-p2-btn').textContent = `Wygrywa ${p2 ? p2.name : 'B'}`;
+    }
+
+    function resolveDuelWinner(winnerSide) {
+      const p1 = state.players.find(p => p.id === duelState.p1Id);
+      const p2 = state.players.find(p => p.id === duelState.p2Id);
+      if (!p1 || !p2 || p1.id === p2.id) {
+        showToast('Wybierz dwóch różnych graczy!');
+        return;
+      }
+
+      const winner = winnerSide === 'p1' ? p1 : p2;
+      const loser = winnerSide === 'p1' ? p2 : p1;
+
+      if (winner.score > 0) winner.score -= 1;
+      loser.score += 1;
+      if (state.partyMode) loser.drinks = (loser.drinks || 0) + 1;
+
+      closeDuelModal();
+      playSfx('shame');
+      vibrateDevice([80, 40, 80]);
+      renderScoreboard();
+      saveGameState();
+
+      showToast(`⚔️ ${winner.name} wygrywa (-1 pkt)! ${loser.name} przegrywa (+1 pkt).`);
+
+      if (loser.score >= state.shameLimit) {
+        setTimeout(() => finishGame(loser), 450);
+      }
+    }
+
+    function closeDuelModal() {
+      const modal = document.getElementById('duel-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateOnlineVoteCounter() {
+      const el = document.getElementById('online-votes-live-counter');
+      if (networkMode !== 'online' || !state.currentCard || state.currentCard.cat !== 'CZARNA_SKRZYNKA') {
+        el.classList.add('hidden');
+        return;
+      }
+      const count = Object.keys(onlineVotesMap || {}).length;
+      el.textContent = `Głosów w pokoju: ${count}/${state.players.length}`;
+      el.classList.remove('hidden');
+    }
+
+    function startSecretVoting() {
+      if (!state.currentCard) return;
+      playSfx('click');
+
+      const modal = document.getElementById('secret-vote-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (networkMode === 'online' && roomRef) {
+        voteSession = { active: true, voterIndex: 0, votes: {}, hasVotedOnline: false };
+        document.getElementById('vote-step-handoff').classList.add('hidden');
+        document.getElementById('vote-step-ballot').classList.remove('hidden');
+        document.getElementById('vote-step-results').classList.add('hidden');
+        const me = state.players.find(p => p.id === myClientId);
+        document.getElementById('ballot-voter-name').textContent = me ? me.name : 'Ty';
+        document.getElementById('ballot-question-text').textContent = state.currentCard.text;
+
+        document.getElementById('ballot-candidates-list').innerHTML = state.players.map(candidate => `
+          <button
+            type="button"
+            onclick="castOnlineSecretVote('${candidate.id}')"
+            class="w-full py-3 px-4 rounded-2xl bg-void hover:bg-crimson/20 border border-white/15 hover:border-crimson text-left font-bold text-sm text-white flex items-center justify-between transition-all active:scale-[0.98]">
+            <span>${escapeHtml(candidate.name)}</span>
+            <span class="text-xs font-mono text-crimson">Głosuj →</span>
+          </button>
+        `).join('');
+        return;
+      }
+
+      voteSession = { active: true, voterIndex: 0, votes: {}, hasVotedOnline: false };
+      state.players.forEach(p => {
+        voteSession.votes[p.id] = 0;
+      });
+      showVoteHandoffStep();
+    }
+
+    async function castOnlineSecretVote(candidateId) {
+      if (!roomRef || !myClientId) return;
+      playSfx('click');
+      vibrateDevice(25);
+      try {
+        await roomRef.child(`votes/${myClientId}`).set(candidateId);
+        const snap = await roomRef.child('votes').once('value');
+        const allVotes = snap.val() || {};
+        const tallied = {};
+        state.players.forEach(p => { tallied[p.id] = 0; });
+        Object.values(allVotes).forEach(targetId => {
+          tallied[targetId] = (tallied[targetId] || 0) + 1;
+        });
+        voteSession.votes = tallied;
+        showVoteResultsStep();
+      } catch (e) {
+        showToast('Błąd zapisu głosu');
+      }
+    }
+
+    function showVoteHandoffStep() {
+      document.getElementById('vote-step-handoff').classList.remove('hidden');
+      document.getElementById('vote-step-ballot').classList.add('hidden');
+      document.getElementById('vote-step-results').classList.add('hidden');
+
+      const voter = state.players[voteSession.voterIndex];
+      document.getElementById('vote-progress-text').textContent = `${voteSession.voterIndex + 1}/${state.players.length}`;
+      document.getElementById('voter-handoff-name').textContent = voter.name;
+      document.getElementById('voter-btn-name').textContent = voter.name;
+    }
+
+    function revealBallotForVoter() {
+      playSfx('click');
+      const voter = state.players[voteSession.voterIndex];
+
+      document.getElementById('vote-step-handoff').classList.add('hidden');
+      document.getElementById('vote-step-ballot').classList.remove('hidden');
+
+      document.getElementById('ballot-voter-name').textContent = voter.name;
+      document.getElementById('ballot-question-text').textContent = state.currentCard.text;
+
+      document.getElementById('ballot-candidates-list').innerHTML = state.players.map(candidate => `
+        <button
+          type="button"
+          onclick="castSecretVote('${candidate.id}')"
+          class="w-full py-3 px-4 rounded-2xl bg-void hover:bg-crimson/20 border border-white/15 hover:border-crimson text-left font-bold text-sm text-white flex items-center justify-between transition-all active:scale-[0.98]">
+          <span>${escapeHtml(candidate.name)}</span>
+          <span class="text-xs font-mono text-crimson">Głosuj →</span>
+        </button>
+      `).join('');
+    }
+
+    function castSecretVote(candidateId) {
+      playSfx('click');
+      vibrateDevice(25);
+      voteSession.votes[candidateId] = (voteSession.votes[candidateId] || 0) + 1;
+      voteSession.voterIndex += 1;
+
+      if (voteSession.voterIndex < state.players.length) {
+        showVoteHandoffStep();
+      } else {
+        showVoteResultsStep();
+      }
+    }
+
+    let currentVoteLeaderId = null;
+
+    function showVoteResultsStep() {
+      playSfx('modifier');
+      vibrateDevice([60, 40, 100]);
+
+      document.getElementById('vote-step-handoff').classList.add('hidden');
+      document.getElementById('vote-step-ballot').classList.add('hidden');
+      document.getElementById('vote-step-results').classList.remove('hidden');
+
+      const totalVotes = Math.max(1, Object.values(voteSession.votes).reduce((a, b) => a + b, 0));
+      const sorted = [...state.players].sort((a, b) => (voteSession.votes[b.id] || 0) - (voteSession.votes[a.id] || 0));
+      currentVoteLeaderId = sorted[0].id;
+      const topCount = voteSession.votes[sorted[0].id] || 0;
+      const tiedLeaders = sorted.filter(p => (voteSession.votes[p.id] || 0) === topCount);
+
+      document.getElementById('vote-results-bars').innerHTML = sorted.map(p => {
+        const count = voteSession.votes[p.id] || 0;
+        const pct = Math.round((count / totalVotes) * 100);
+        const isTop = count === topCount && count > 0;
+        return `
+          <div class="bg-void border ${isTop ? 'border-crimson/70' : 'border-white/10'} rounded-2xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white">${escapeHtml(p.name)} ${isTop ? '🎯' : ''}</span>
+              <span class="font-mono font-extrabold ${isTop ? 'text-crimson' : 'text-gray-400'}">${count} ${count === 1 ? 'głos' : 'głosy/ów'} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full ${isTop ? 'bg-crimson' : 'bg-cyber'} transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const summaryEl = document.getElementById('vote-winner-summary');
+      if (tiedLeaders.length > 1) {
+        summaryEl.innerHTML = `Remis na szczycie: <strong class="text-crimson">${tiedLeaders.map(x => escapeHtml(x.name)).join(' & ')}</strong> (${topCount} głosy).`;
+      } else {
+        summaryEl.innerHTML = `Najwięcej głosów zdobył/a: <strong class="text-crimson">${escapeHtml(sorted[0].name)}</strong> (${topCount} ${topCount === 1 ? 'głos' : 'głosy/ów'}).`;
+      }
+    }
+
+    function punishVoteWinner() {
+      const modal = document.getElementById('secret-vote-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      voteSession.active = false;
+
+      if (currentVoteLeaderId) {
+        playSfx('shame');
+        applyPointsToPlayer(currentVoteLeaderId, 1, 'Werdykt Czarnej Skrzynki');
+      }
+    }
+
+    function closeSecretVoteAndPass() {
+      playSfx('pass');
+      const modal = document.getElementById('secret-vote-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      voteSession.active = false;
+      showToast('Wybronił/a się! 0 punktów wstydu.');
+      advanceTurn();
+    }
+
+    /* =========================================================================
+       10. STOPER, DOWÓD ZDJĘCIOWY (KOMPRESJA DO POKOJU) I EKSPORT PNG 9:16
+       ========================================================================= */
+    function setTimerDuration(sec) {
+      timerDuration = sec;
+      document.getElementById('dur-30').className = sec === 30
+        ? 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-acid/20 text-acid font-bold'
+        : 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-gray-400 font-bold';
+      document.getElementById('dur-45').className = sec === 45
+        ? 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-acid/20 text-acid font-bold'
+        : 'text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-gray-400 font-bold';
+      resetTimer();
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timer-display');
+      const ring = document.getElementById('timer-ring');
+      const status = document.getElementById('timer-status-text');
+      const toggleBtn = document.getElementById('timer-toggle-btn');
+
+      display.textContent = `${timerSeconds}s`;
+      const pct = Math.max(0, (timerSeconds / timerDuration) * 100);
+      ring.setAttribute('stroke-dasharray', `${pct}, 100`);
+
+      if (timerSeconds <= 5 && timerSeconds > 0) {
+        ring.classList.remove('text-acid', 'text-amberretro');
+        ring.classList.add('text-crimson');
+      } else if (timerSeconds <= Math.floor(timerDuration / 2)) {
+        ring.classList.remove('text-acid', 'text-crimson');
+        ring.classList.add('text-amberretro');
+      } else {
+        ring.classList.remove('text-amberretro', 'text-crimson');
+        ring.classList.add('text-acid');
+      }
+
+      if (timerRunning) {
+        toggleBtn.textContent = 'Pauza';
+        status.textContent = 'Czas ucieka...';
+      } else if (timerSeconds === 0) {
+        toggleBtn.textContent = 'Start';
+        status.textContent = 'KONIEC CZASU!';
+      } else {
+        toggleBtn.textContent = 'Start';
+        status.textContent = timerSeconds < timerDuration ? 'Wstrzymano' : 'Gotowy';
+      }
+    }
+
+    function toggleTimer() {
+      playSfx('click');
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        updateTimerUI();
+        return;
+      }
+
+      if (timerSeconds <= 0) timerSeconds = timerDuration;
+      timerRunning = true;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timerSeconds -= 1;
+        updateTimerUI();
+
+        if (timerSeconds <= 5 && timerSeconds > 0) {
+          playSfx('tick');
+          vibrateDevice(30);
+        }
+
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          updateTimerUI();
+          playSfx('alarm');
+          vibrateDevice([120, 60, 120]);
+          showToast('⏰ Koniec czasu na wykonanie ruchu!');
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerSeconds = timerDuration;
+      updateTimerUI();
+    }
+
+    function handleLocalPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 480;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxDim) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else if (h >= w && h > maxDim) {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.65);
+
+          localPhotoDataUrl = compressed;
+          document.getElementById('evidence-img').src = compressed;
+          document.getElementById('evidence-preview-box').classList.remove('hidden');
+          playSfx('click');
+
+          if (networkMode === 'online' && roomRef) {
+            roomRef.child('proof').set(compressed).catch(() => {});
+            showToast('Wysłano dowód do pokoju na żywo!');
+          } else {
+            showToast('Załadowano lokalny dowód (tylko w RAM)');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearLocalPhoto() {
+      localPhotoDataUrl = null;
+      onlineProofDataUrl = null;
+      const input = document.getElementById('evidence-input');
+      if (input) input.value = '';
+      document.getElementById('evidence-img').src = '';
+      document.getElementById('evidence-preview-box').classList.add('hidden');
+      if (networkMode === 'online' && roomRef) {
+        roomRef.child('proof').remove().catch(() => {});
+      }
+    }
+
+    function setStoryStamp(stamp) {
+      currentStoryStamp = stamp;
+      ['NONE', 'PASS', 'SHAME'].forEach(key => {
+        const btn = document.getElementById(`stamp-${key}`);
+        if (key === stamp) {
+          btn.className = 'stamp-btn py-1.5 rounded-xl text-[10px] font-mono font-bold border border-cyber bg-cyber/20 text-cyber';
+        } else {
+          btn.className = 'stamp-btn py-1.5 rounded-xl text-[10px] font-mono font-bold border border-white/15 bg-void text-gray-400';
+        }
+      });
+      renderStoryCanvas();
+    }
+
+    function openStoryGeneratorModal() {
+      if (!state.currentCard) return;
+      playSfx('click');
+      renderStoryCanvas();
+      const modal = document.getElementById('story-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStoryModal() {
+      const modal = document.getElementById('story-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let currentY = y;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, currentY);
+          line = words[n] + ' ';
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+      return currentY + lineHeight;
+    }
+
+    function renderStoryCanvas() {
+      const canvas = document.getElementById('story-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const curator = state.players[state.curatorIndex] || { name: 'Gracz', score: 0, tempTitle: '' };
+      const card = state.currentCard || { cat: 'WYKOPALISKA', id: '#ARC-00', text: '' };
+      const meta = CATEGORY_META[card.cat] || CATEGORY_META.WYKOPALISKA;
+      const activePhoto = localPhotoDataUrl || onlineProofDataUrl;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#0a0a0c');
+      grad.addColorStop(0.5, '#12121d');
+      grad.addColorStop(1, '#09090d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(5, 217, 232, 0.08)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= W; x += 60) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y <= H; y += 60) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#00ff88';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(44, 44, W - 88, H - 88);
+
+      ctx.fillStyle = '#00ff88';
+      ctx.font = 'bold 28px "JetBrains Mono", monospace';
+      ctx.fillText('STARE ŚMIECI // ARCHIWUM X-09', 84, 122);
+
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillText(`RUNDA #${String(state.round).padStart(2, '0')} • ${card.id}`, 84, 162);
+
+      ctx.fillStyle = '#161622';
+      ctx.fillRect(80, 210, W - 160, activePhoto ? 1360 : 1280);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(80, 210, W - 160, activePhoto ? 1360 : 1280);
+
+      ctx.fillStyle = '#05d9e8';
+      ctx.font = 'bold 28px "JetBrains Mono", monospace';
+      ctx.fillText(`${meta.icon} ${meta.name}`, 124, 280);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 46px Inter, sans-serif';
+      ctx.fillText(`Gracz: ${curator.name}`, 124, 344);
+
+      let promptStartY = 420;
+      if (curator.tempTitle) {
+        ctx.fillStyle = '#b565ff';
+        ctx.font = 'bold 24px "JetBrains Mono", monospace';
+        ctx.fillText(`🏷️ ${curator.tempTitle}`, 124, 386);
+        promptStartY = 446;
+      }
+
+      ctx.fillStyle = '#f3f4f6';
+      ctx.font = 'bold 36px Inter, sans-serif';
+      let nextY = drawWrappedText(ctx, `„${card.text}”`, 124, promptStartY, W - 248, 50);
+
+      const finishDraw = () => {
+        if (currentStoryStamp !== 'NONE') {
+          ctx.save();
+          ctx.translate(W - 310, H - 390);
+          ctx.rotate(-0.14);
+          const isPass = currentStoryStamp === 'PASS';
+          ctx.strokeStyle = isPass ? '#00ff88' : '#ff2a6d';
+          ctx.fillStyle = isPass ? 'rgba(0, 255, 136, 0.14)' : 'rgba(255, 42, 109, 0.16)';
+          ctx.lineWidth = 6;
+          ctx.fillRect(-180, -48, 360, 96);
+          ctx.strokeRect(-180, -48, 360, 96);
+
+          ctx.fillStyle = isPass ? '#00ff88' : '#ff2a6d';
+          ctx.font = '900 30px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(isPass ? '🔥 NA BOGATO' : '+1 PKT WSTYDU', 0, 11);
+          ctx.restore();
+        }
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '600 22px "JetBrains Mono", monospace';
+        ctx.fillText('STARE ŚMIECI // ARCHIWUM X-09', 84, H - 82);
+
+        document.getElementById('story-preview-img').src = canvas.toDataURL('image/png');
+      };
+
+      if (activePhoto) {
+        const img = new Image();
+        img.onload = () => {
+          const boxX = 124;
+          const boxY = Math.max(nextY + 24, 660);
+          const boxW = W - 248;
+          const boxH = 610;
+
+          ctx.fillStyle = '#09090d';
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+
+          const scale = Math.min(boxW / img.width, boxH / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          const dx = boxX + (boxW - dw) / 2;
+          const dy = boxY + (boxH - dh) / 2;
+          ctx.drawImage(img, dx, dy, dw, dh);
+          finishDraw();
+        };
+        img.onerror = finishDraw;
+        img.src = activePhoto;
+      } else {
+        finishDraw();
+      }
+    }
+
+    function downloadStoryPng() {
+      const canvas = document.getElementById('story-canvas');
+      triggerPngDownload(canvas, `stare-smieci-runda-${state.round}.png`);
+      playSfx('pass');
+      showToast('Pobrano Kartę Wspomnień PNG!');
+    }
+
+    /* =========================================================================
+       11. FINAŁ, ODZNAKI I RAPORT Z ARCHIWUM (9:16 PNG)
+       ========================================================================= */
+    let lastLoser = null;
+    let lastAwards = [];
+    let lastVerdict = '';
+
+    function computePlayerAwards(sortedPlayers, loser) {
+      const awardsMap = {};
+      sortedPlayers.forEach(p => {
+        awardsMap[p.id] = [];
+        if (p.tempTitle) awardsMap[p.id].push(`🏷️ ${p.tempTitle}`);
+      });
+
+      if (loser) awardsMap[loser.id].push('🤡 Największy Krindż');
+
+      const maxDrinks = Math.max(...sortedPlayers.map(p => p.drinks || 0));
+      if (maxDrinks > 0) {
+        sortedPlayers.filter(p => (p.drinks || 0) === maxDrinks).forEach(p => {
+          awardsMap[p.id].push(`🍻 Król Kolejek (${maxDrinks})`);
+        });
+      }
+
+      const maxBluffs = Math.max(...sortedPlayers.map(p => p.bluffsWon || 0));
+      if (maxBluffs > 0) {
+        sortedPlayers.filter(p => (p.bluffsWon || 0) === maxBluffs).forEach(p => {
+          awardsMap[p.id].push('🎭 Król Blefu');
+        });
+      }
+
+      const spentVeto = sortedPlayers.filter(p => p.vetoesLeft === 0);
+      if (spentVeto.length > 0) awardsMap[spentVeto[0].id].push('🔥 Tchórz Archiwum');
+
+      const minScore = Math.min(...sortedPlayers.map(p => p.score));
+      sortedPlayers.filter(p => p.score === minScore && (!loser || p.id !== loser.id)).forEach(p => {
+        awardsMap[p.id].push('✨ Czyste Konto');
+      });
+
+      return sortedPlayers.map(p => ({
+        player: p,
+        badges: awardsMap[p.id].length ? awardsMap[p.id] : ['📼 Uczestnik Archiwum']
+      }));
+    }
+
+    function finishGame(loser) {
+      resetTimer();
+      stopHotSeatTimer();
+      state.inProgress = false;
+      clearSavedState();
+
+      lastLoser = loser;
+      playSfx('gameover');
+      vibrateDevice([150, 80, 150, 80, 260]);
+
+      const verdictPool = state.partyMode ? FINAL_VERDICTS_PARTY : FINAL_VERDICTS_CHILL;
+      lastVerdict = verdictPool[Math.floor(Math.random() * verdictPool.length)];
+
+      if (networkMode === 'online' && roomRef) {
+        pushOnlineGameSync('gameover', { loserId: loser.id, verdictText: lastVerdict });
+      }
+
+      renderGameOverUI(loser);
+    }
+
+    function renderGameOverUI(loser) {
+      lastLoser = loser;
+      document.getElementById('loser-name').textContent = loser.name;
+      const loserTitleEl = document.getElementById('loser-temp-title');
+      if (loser.tempTitle) {
+        loserTitleEl.textContent = `🏷️ ${loser.tempTitle}`;
+        loserTitleEl.classList.remove('hidden');
+      } else {
+        loserTitleEl.classList.add('hidden');
+      }
+
+      document.getElementById('loser-points').textContent = `${loser.score} ${loser.score === 1 ? 'Punkt Wstydu' : 'Punktów Wstydu'}`;
+      document.getElementById('final-punishment-text').textContent = lastVerdict;
+
+      const sorted = [...state.players].sort((a, b) => b.score - a.score);
+      lastAwards = computePlayerAwards(sorted, loser);
+
+      document.getElementById('final-leaderboard').innerHTML = lastAwards.map((entry, idx) => {
+        const p = entry.player;
+        const isLoser = p.id === loser.id;
+        return `
+          <div class="p-3 rounded-2xl border ${isLoser ? 'bg-crimson/15 border-crimson/50' : 'bg-void border-white/10'} space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-white">${idx + 1}. ${escapeHtml(p.name)}</span>
+              <span class="font-mono text-xs font-extrabold ${isLoser ? 'text-crimson' : 'text-acid'}">
+                ${p.score} pkt ${p.drinks > 0 ? `• 🍻${p.drinks}` : ''}
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${entry.badges.map(b => `<span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-gray-200">${escapeHtml(b)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      showScreen('gameover');
+    }
+
+    function openSummaryReportModal() {
+      playSfx('click');
+      renderSummaryCanvas();
+      const modal = document.getElementById('summary-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSummaryModal() {
+      const modal = document.getElementById('summary-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderSummaryCanvas() {
+      const canvas = document.getElementById('summary-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#0a0a0c');
+      grad.addColorStop(0.55, '#131320');
+      grad.addColorStop(1, '#08080b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#ff2a6d';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(44, 44, W - 88, H - 88);
+
+      ctx.fillStyle = '#00ff88';
+      ctx.font = 'bold 28px "JetBrains Mono", monospace';
+      ctx.fillText('RAPORT Z ARCHIWUM // STARE ŚMIECI', 84, 120);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 54px Inter, sans-serif';
+      ctx.fillText('PODSUMOWANIE IMPREZY', 84, 192);
+
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '600 24px "JetBrains Mono", monospace';
+      ctx.fillText(`TRYB: ${state.mode.toUpperCase()} • RUND: ${state.round} • LIMIT: ${state.shameLimit} PKT`, 84, 236);
+
+      ctx.fillStyle = 'rgba(255, 42, 109, 0.14)';
+      ctx.fillRect(80, 276, W - 160, 220);
+      ctx.strokeStyle = '#ff2a6d';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(80, 276, W - 160, 220);
+
+      ctx.fillStyle = '#ff2a6d';
+      ctx.font = 'bold 24px "JetBrains Mono", monospace';
+      ctx.fillText('🏆 GŁÓWNY EKSPONAT WIECZORU', 116, 326);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 50px Inter, sans-serif';
+      ctx.fillText(`${lastLoser ? lastLoser.name : 'Gracz'} (${lastLoser ? lastLoser.score : 0} PKT)`, 116, 396);
+
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '500 24px Inter, sans-serif';
+      drawWrappedText(ctx, lastVerdict, 116, 444, W - 232, 32);
+
+      let yCursor = 556;
+      lastAwards.slice(0, 6).forEach((entry, i) => {
+        ctx.fillStyle = '#161622';
+        ctx.fillRect(80, yCursor, W - 160, 146);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(80, yCursor, W - 160, 146);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.fillText(`${i + 1}. ${entry.player.name}`, 114, yCursor + 52);
+
+        ctx.fillStyle = '#00ff88';
+        ctx.font = '800 30px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        const drinkTag = entry.player.drinks > 0 ? ` • 🍻${entry.player.drinks}` : '';
+        ctx.fillText(`${entry.player.score} PKT${drinkTag}`, W - 114, yCursor + 52);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#05d9e8';
+        ctx.font = 'bold 22px "JetBrains Mono", monospace';
+        ctx.fillText(entry.badges.slice(0, 3).join('  •  '), 114, yCursor + 104);
+
+        yCursor += 168;
+      });
+
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillText('STARE ŚMIECI // ARCHIWUM X-09 — LOKALNY EKSPORT PNG', 84, H - 82);
+
+      document.getElementById('summary-preview-img').src = canvas.toDataURL('image/png');
+    }
+
+    function downloadSummaryPng() {
+      const canvas = document.getElementById('summary-canvas');
+      triggerPngDownload(canvas, 'raport-z-archiwum-stare-smieci.png');
+      playSfx('pass');
+      showToast('Pobrano Raport z Archiwum PNG!');
+    }
+
+    function triggerPngDownload(canvas, filename) {
+      try {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (e) {
+        showToast('Nie udało się zapisać pliku na tym urządzeniu.');
+      }
+    }
+
+    async function shareCanvasImage(canvasId, filename) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !navigator.share || !navigator.canShare) {
+        triggerPngDownload(canvas, filename);
+        showToast('Pobrano obraz PNG (udostępnianie bezpośrednie niedostępne)');
+        return;
+      }
+
+      try {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) {
+          triggerPngDownload(canvas, filename);
+          return;
+        }
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'STARE ŚMIECI // ARCHIWUM X-09'
+          });
+        } else {
+          triggerPngDownload(canvas, filename);
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       12. REWANŻ, RESET I INICJALIZACJA
+       ========================================================================= */
+    function restartSamePlayers() {
+      state.players = state.players.map(p => ({
+        ...p,
+        score: 0,
+        vetoesLeft: 1,
+        skipsLeft: 2,
+        drinks: 0,
+        bluffsWon: 0
+      }));
+      state.round = 1;
+      state.curatorIndex = 0;
+      state.usedCardIds = [];
+      state.currentCard = null;
+      state.activeModifier = null;
+      state.duelOfferedPairKey = null;
+      state.inProgress = true;
+
+      clearLocalPhoto();
+      resetTimer();
+      playSfx('pass');
+
+      if (networkMode === 'online' && roomRef) {
+        const nextCard = pickNextCardObject();
+        state.currentCard = nextCard;
+        if (nextCard) state.usedCardIds.push(nextCard.id);
+        pushOnlineGameSync('playing', { loserId: null, verdictText: '' });
+        showScreen('game');
+        renderScoreboard();
+        renderModifierBanner();
+        renderCuratorHeader();
+        if (state.currentCard) renderCard(state.currentCard, true);
+        startHotSeatTimerIfEnabled();
+        return;
+      }
+
+      saveGameState();
+      showScreen('game');
+      renderScoreboard();
+      renderModifierBanner();
+      renderCuratorHeader();
+      drawNextCard();
+    }
+
+    function openResetModal() {
+      playSfx('click');
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetToSetup(wipeSave) {
+      closeResetModal();
+      resetTimer();
+      stopHotSeatTimer();
+      clearLocalPhoto();
+      if (wipeSave) {
+        clearSavedState();
+        state.inProgress = false;
+        showToast('Zapis gry usunięty');
+      } else if (networkMode === 'offline') {
+        saveGameState();
+      }
+      playSfx('click');
+      renderPlayersSetup();
+      syncSetupControlsFromState();
+      showScreen('setup');
+    }
+
+    function backToSetup() {
+      resetTimer();
+      stopHotSeatTimer();
+      clearLocalPhoto();
+      clearSavedState();
+      state.inProgress = false;
+      playSfx('click');
+      renderPlayersSetup();
+      syncSetupControlsFromState();
+      showScreen('setup');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      myClientId = getOrCreateClientId();
+
+      try {
+        const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND);
+        if (savedSound !== null) soundEnabled = JSON.parse(savedSound);
+      } catch (e) {}
+
+      renderSoundButton();
+      loadCustomCards();
+
+      const savedGame = loadSavedStateFromStorage();
+      if (savedGame) {
+        state = { ...state, ...savedGame };
+      }
+
+      renderPlayersSetup();
+      syncSetupControlsFromState();
+      updateTimerUI();
+      updateResumeButtonVisibility();
+
+      // Automatyczne wykrycie ?room=XXXX w adresie URL
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (roomParam) {
+          document.getElementById('room-code-input').value = roomParam;
+          switchNetworkMode('online');
+          showToast(`Wykryto zaproszenie do pokoju ${roomParam} — wpisz nick i kliknij Dołącz!`);
+        }
+      } catch (e) {}
+
+      document.getElementById('add-player-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('player-input');
+        addPlayer(input.value);
+        input.value = '';
+        input.focus();
+      });
+
+      document.getElementById('custom-title-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('custom-title-input').value.trim();
+        if (!val) {
+          showToast('Wpisz nazwę tytułu tymczasowego!');
+          return;
+        }
+        assignTempTitle(val);
+      });
+
+      document.getElementById('custom-card-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cat = document.getElementById('custom-card-category').value;
+        const mode = document.getElementById('custom-card-mode').value;
+        const text = document.getElementById('custom-card-text').value.trim();
+        const tags = [];
+        if (document.getElementById('custom-tag-ex').checked) tags.push('ex');
+        if (document.getElementById('custom-tag-family').checked) tags.push('family');
+
+        if (!text) {
+          showToast('Wpisz treść własnej karty!');
+          return;
+        }
+
+        customCards.push({
+          id: 'CUS-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+          cat,
+          mode,
+          tags,
+          text,
+          isCustom: true
+        });
+
+        saveCustomCards();
+        document.getElementById('custom-card-text').value = '';
+        document.getElementById('custom-tag-ex').checked = false;
+        document.getElementById('custom-tag-family').checked = false;
+        playSfx('pass');
+        showToast('Dodano własną kartę do talii!');
+      });
+    });
+  </script>
+</body>
+</html>
